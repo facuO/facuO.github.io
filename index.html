@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Facundo Ompre — AI Delivery Lead</title>
+<meta name="description" content="AI Delivery Lead at Marvik. Helping enterprises ship GenAI that actually works. Engineering + Product + Delivery. Ex-Globant, MercadoLibre.">
+<meta name="author" content="Facundo Ompre">
+
+<!-- Open Graph / social preview -->
+<meta property="og:title" content="Facundo Ompre — AI Delivery Lead">
+<meta property="og:description" content="Helping enterprises ship GenAI that actually works. Engineering + Product + Delivery.">
+<meta property="og:type" content="website">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --bg: #fafaf7;
+    --bg-alt: #f2f1ec;
+    --text: #1a1a1a;
+    --text-muted: #5a5a5a;
+    --accent: #1a3a5c;
+    --line: #d8d6ce;
+    --radius: 8px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1114;
+      --bg-alt: #171a1f;
+      --text: #e8e6df;
+      --text-muted: #9a988f;
+      --accent: #7ba7d1;
+      --line: #2a2d33;
+    }
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  .container {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 64px 24px 96px;
+  }
+
+  /* Header */
+  header {
+    margin-bottom: 56px;
+  }
+
+  h1 {
+    font-size: 2.4rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--accent);
+    margin-bottom: 12px;
+  }
+
+  .headline {
+    font-size: 1.05rem;
+    color: var(--text-muted);
+    max-width: 560px;
+    margin-bottom: 24px;
+  }
+
+  .contact-row {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+  }
+
+  .contact-row a {
+    color: var(--text);
+    text-decoration: none;
+    border-bottom: 1px solid var(--line);
+    transition: border-color 0.15s ease, color 0.15s ease;
+  }
+
+  .contact-row a:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+
+  /* Section headings */
+  section { margin-bottom: 56px; }
+
+  h2 {
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--accent);
+    margin-bottom: 20px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  p { margin-bottom: 14px; color: var(--text); }
+  p.muted { color: var(--text-muted); }
+
+  strong { font-weight: 600; color: var(--text); }
+
+  /* Experience cards */
+  .role {
+    padding: 20px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .role:last-child { border-bottom: none; }
+
+  .role-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+
+  .role-title {
+    font-weight: 600;
+    font-size: 1.02rem;
+    color: var(--text);
+  }
+
+  .role-company {
+    font-weight: 500;
+    color: var(--accent);
+  }
+
+  .role-dates {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  .role-summary {
+    margin-top: 10px;
+    color: var(--text-muted);
+    font-size: 0.96rem;
+  }
+
+  .role-keywords {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 12px;
+  }
+
+  .keyword {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    padding: 3px 8px;
+    background: var(--bg-alt);
+    border-radius: 4px;
+    color: var(--text-muted);
+    border: 1px solid var(--line);
+  }
+
+  /* CTA block */
+  .cta {
+    background: var(--bg-alt);
+    padding: 32px;
+    border-radius: var(--radius);
+    border: 1px solid var(--line);
+    text-align: center;
+    margin-top: 24px;
+  }
+
+  .cta p { color: var(--text-muted); margin-bottom: 20px; }
+
+  .btn {
+    display: inline-block;
+    padding: 10px 20px;
+    background: var(--accent);
+    color: var(--bg);
+    text-decoration: none;
+    border-radius: 6px;
+    font-weight: 500;
+    font-size: 0.92rem;
+    margin: 0 6px 6px 0;
+    transition: opacity 0.15s ease;
+  }
+
+  .btn:hover { opacity: 0.85; }
+
+  .btn.secondary {
+    background: transparent;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+  }
+
+  /* Footer */
+  footer {
+    text-align: center;
+    padding-top: 40px;
+    color: var(--text-muted);
+    font-size: 0.82rem;
+    border-top: 1px solid var(--line);
+  }
+
+  footer a {
+    color: var(--text-muted);
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+  }
+
+  footer a:hover { border-bottom-color: var(--text-muted); }
+
+  /* Mobile */
+  @media (max-width: 600px) {
+    .container { padding: 40px 20px 64px; }
+    h1 { font-size: 1.9rem; }
+    .role-header { flex-direction: column; align-items: flex-start; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <header>
+    <h1>Facundo Ompre</h1>
+    <p class="headline">
+      AI Delivery Lead @ Marvik. Helping enterprises ship GenAI that actually works.
+      Engineering + Product + Delivery. Based in Córdoba, Argentina.
+    </p>
+    <div class="contact-row">
+      <a href="mailto:facuompre@gmail.com">facuompre@gmail.com</a>
+      <a href="https://linkedin.com/in/facundo-ompre" target="_blank" rel="noopener">LinkedIn</a>
+      <a href="./Facundo_Ompre_CV.pdf" target="_blank" rel="noopener">CV (PDF)</a>
+    </div>
+  </header>
+
+  <section>
+    <h2>About</h2>
+    <p>
+      I help large enterprises take AI from idea to production. Today I lead AI delivery at
+      <strong>Marvik</strong> — an AI consultancy partnering with <strong>Anthropic</strong>
+      and serving clients across the US and LatAm. We work on enterprise GenAI, LLM applications
+      and ML systems that have to actually ship and scale.
+    </p>
+    <p>
+      I got here by an unusual route: Electronic Engineer (UTN), co-founder of a technology
+      company where I spent 5 years building measurement systems from scratch, Software Engineer
+      and Product at MercadoLibre, Senior Technical PM at Globant on Rockwell's largest single
+      engagement, then Delivery and Account leadership at Halo Media before joining Marvik.
+    </p>
+    <p>
+      What I bring: engineering depth, product thinking and delivery accountability — most
+      leaders operate in one or two of these. I've worked in all three, at enterprise scale,
+      with founder DNA underneath.
+    </p>
+  </section>
+
+  <section>
+    <h2>Selected Experience</h2>
+
+    <div class="role">
+      <div class="role-header">
+        <div><span class="role-title">AI Delivery Lead</span> · <span class="role-company">Marvik</span></div>
+        <div class="role-dates">2024 — Present</div>
+      </div>
+      <p class="role-summary">
+        Lead delivery across 2 enterprise accounts and 5 parallel AI projects in robotics and
+        e-commerce — including MercadoLibre. Coordinate a cross-functional team of 10 (ML,
+        Full-Stack, Data Science). Own portfolio outcomes: 6-figure billing and +40% account
+        growth since taking ownership.
+      </p>
+      <div class="role-keywords">
+        <span class="keyword">Enterprise AI</span>
+        <span class="keyword">GenAI</span>
+        <span class="keyword">LLMs</span>
+        <span class="keyword">Delivery Management</span>
+      </div>
+    </div>
+
+    <div class="role">
+      <div class="role-header">
+        <div><span class="role-title">Delivery → Account Manager</span> · <span class="role-company">Halo Media</span></div>
+        <div class="role-dates">2022 — 2024</div>
+      </div>
+      <p class="role-summary">
+        Owned a 7-figure portfolio for TicketSocket. Scaled the account from 2 to 20 engineers
+        (10x). Sustained 50% margin targets. On-site support at the 2022 FIBA World Cup during
+        one of the client's highest-traffic events.
+      </p>
+      <div class="role-keywords">
+        <span class="keyword">Account Management</span>
+        <span class="keyword">P&amp;L</span>
+        <span class="keyword">Client Success</span>
+        <span class="keyword">SaaS</span>
+      </div>
+    </div>
+
+    <div class="role">
+      <div class="role-header">
+        <div><span class="role-title">Sr. Technical Product Manager</span> · <span class="role-company">Globant</span></div>
+        <div class="role-dates">2018 — 2021</div>
+      </div>
+      <p class="role-summary">
+        Sr Technical PM on the Rockwell Automation account — Globant's largest single engagement
+        at the time. Helped build FactoryTalk Design Studio, Rockwell's cloud-native industrial
+        automation platform. 400+ engineers, 20 squads. Pioneered the "Automation Objects"
+        concept. Promoted during tenure.
+      </p>
+      <div class="role-keywords">
+        <span class="keyword">Technical PM</span>
+        <span class="keyword">Cloud-First</span>
+        <span class="keyword">B2B Enterprise</span>
+        <span class="keyword">Industrial Automation</span>
+      </div>
+    </div>
+
+    <div class="role">
+      <div class="role-header">
+        <div><span class="role-title">Software Engineer → Product</span> · <span class="role-company">MercadoLibre</span></div>
+        <div class="role-dates">2017 — 2018</div>
+      </div>
+      <p class="role-summary">
+        Backend engineer in Mercado Envíos, then transitioned to Product on fiscal-management
+        challenges for Brazilian sellers. Cross-cultural work with Brazilian teams — learned
+        Portuguese and Brazilian tax law along the way.
+      </p>
+      <div class="role-keywords">
+        <span class="keyword">Backend</span>
+        <span class="keyword">Product Management</span>
+        <span class="keyword">E-commerce</span>
+      </div>
+    </div>
+
+    <div class="role">
+      <div class="role-header">
+        <div><span class="role-title">CEO &amp; Co-founder</span> · <span class="role-company">Magnis Technology Plus</span></div>
+        <div class="role-dates">2011 — 2016</div>
+      </div>
+      <p class="role-summary">
+        Co-founded a technology company building measurement systems for industrial and
+        government clients — including CONAE (Argentina's national space agency). Became a
+        certified National Instruments partner in Córdoba. Owned P&amp;L, hiring, sales,
+        delivery and product across 5 years.
+      </p>
+      <div class="role-keywords">
+        <span class="keyword">Founder</span>
+        <span class="keyword">P&amp;L</span>
+        <span class="keyword">LabVIEW</span>
+        <span class="keyword">Industrial Automation</span>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Get in touch</h2>
+    <div class="cta">
+      <p>
+        If you're working on enterprise AI and want to swap notes, or if you'd like to talk
+        about senior AI, Product or Delivery leadership — my inbox is open.
+      </p>
+      <a class="btn" href="mailto:facuompre@gmail.com">Email me</a>
+      <a class="btn secondary" href="https://linkedin.com/in/facundo-ompre" target="_blank" rel="noopener">LinkedIn</a>
+    </div>
+  </section>
+
+  <footer>
+    <p>© 2026 Facundo Ompre · Built with HTML &amp; CSS · <a href="https://github.com/facundoompre" target="_blank" rel="noopener">GitHub</a></p>
+  </footer>
+
+</div>
+
+</body>
+</html>
