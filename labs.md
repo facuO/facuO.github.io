@@ -2,6 +2,14 @@
 
 Projects of up to ten hours a week, open source when possible. Each one starts with a question.
 
+## Can an agent collect without chasing someone who already paid?
+
+I put it to work for 18 days in a made-up company. Seeing only the system, it tried to collect four invoices that were already paid. Seeing the bank and the messages too, none.
+
+It is one run of each: I still have to repeat it to know how far it can be trusted. [The whole story, in the Journal](/journal/collections-agent.md)
+
+## How many hours does a machine really run?
+
 This monitor is the first with hardware. A clamp measures the current of a machine and a board logs when it runs and when it stops.
 
 ## This site is an experiment too

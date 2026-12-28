@@ -2,6 +2,14 @@
 
 Proyectos de hasta diez horas por semana, con código abierto cuando se puede. Cada uno empieza por una pregunta.
 
+## ¿Puede un agente cobrar sin reclamarle a quien ya pagó?
+
+Lo puse a trabajar 18 días en una empresa inventada. Viendo solo el sistema, quiso cobrar cuatro facturas ya pagadas. Viendo también el banco y los mensajes, ninguna.
+
+Es una corrida de cada una: falta repetirla para saber cuánto se puede confiar en él. [La historia completa, en el Diario](/es/journal/collections-agent.md)
+
+## ¿Cuántas horas trabaja de verdad una máquina?
+
 Este monitor es el primero con hardware. Una pinza mide la corriente de una máquina y una placa anota cuándo trabaja y cuándo está parada.
 
 ## Este sitio también es un experimento
