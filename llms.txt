@@ -1,4 +1,4 @@
-# Facundo Ompre
+# Facu Ompré
 
 > I lead AI and machine learning projects for enterprise clients, and I build my own AI products. Electronics engineer in Córdoba, Argentina.
 
@@ -6,7 +6,7 @@ Every page has a Markdown version, in English and Spanish.
 
 ## Pages in English
 
-- [Facundo Ompre: AI in production](https://facuo.github.io/index.md): I lead AI and machine learning projects for enterprise clients, and I build my own AI products. Electronics engineer in Córdoba, Argentina.
+- [Facu Ompré: AI in production](https://facuo.github.io/index.md): I lead AI and machine learning projects for enterprise clients, and I build my own AI products. Electronics engineer in Córdoba, Argentina.
 - [Career](https://facuo.github.io/career.md): From AI delivery at Marvik back to Globant, MercadoLibre, my own engineering company and industrial electronics.
 - [Projects](https://facuo.github.io/projects.md): What I build on my own: ERPyme, ChatERP and Alfarero.
 - [ChatERP](https://facuo.github.io/chaterp.md): A management team of AI agents in an SME owner's WhatsApp, designed with its brakes first.
@@ -16,7 +16,7 @@ Every page has a Markdown version, in English and Spanish.
 
 ## Páginas en español
 
-- [Facundo Ompre: IA en producción](https://facuo.github.io/es/index.md): Lidero proyectos de IA y machine learning para grandes empresas, y construyo mis propios productos con IA. Ingeniero electrónico en Córdoba, Argentina.
+- [Facu Ompré: IA en producción](https://facuo.github.io/es/index.md): Lidero proyectos de IA y machine learning para grandes empresas, y construyo mis propios productos con IA. Ingeniero electrónico en Córdoba, Argentina.
 - [Carrera](https://facuo.github.io/es/career.md): De la IA en Marvik hacia atrás: Globant, MercadoLibre, mi propia empresa de ingeniería y la electrónica industrial.
 - [Proyectos](https://facuo.github.io/es/projects.md): Lo que construyo por mi cuenta: ERPyme, ChatERP y Alfarero.
 - [ChatERP](https://facuo.github.io/es/chaterp.md): Un equipo de gerencia con agentes de IA en el WhatsApp del dueño de una pyme, diseñado con los frenos primero.

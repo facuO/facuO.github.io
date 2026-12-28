@@ -1,6 +1,6 @@
 # Llevo sistemas de IA de la idea a producción
 
-Soy Facundo Ompre. Lidero proyectos de IA y machine learning para grandes empresas de EE.UU. y Latinoamérica, del alcance al tráfico real, y construyo mis propios productos con IA. Detrás hay más de 15 años entre electrónica, software y producto.
+Soy Facu Ompré. Lidero proyectos de IA y machine learning para grandes empresas de EE.UU. y Latinoamérica, del alcance al tráfico real, y construyo mis propios productos con IA. Detrás hay más de 15 años entre electrónica, software y producto.
 
 ## Mi trabajo con IA hoy
 

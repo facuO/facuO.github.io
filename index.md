@@ -1,6 +1,6 @@
 # I take AI systems from idea to production
 
-I'm Facundo Ompre. I lead AI and machine learning projects for enterprise clients in the US and Latin America, from scope to live traffic, and I build my own AI products. Behind that are more than 15 years across electronics, software and product.
+I'm Facu Ompré. I lead AI and machine learning projects for enterprise clients in the US and Latin America, from scope to live traffic, and I build my own AI products. Behind that are more than 15 years across electronics, software and product.
 
 ## My work with AI today
 
