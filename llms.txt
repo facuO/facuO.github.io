@@ -1,0 +1,35 @@
+# Facundo Ompre
+
+> I lead AI and machine learning projects for enterprise clients, and I build my own AI products. Electronics engineer in Córdoba, Argentina.
+
+Every page has a Markdown version, in English and Spanish.
+
+## Pages in English
+
+- [Facundo Ompre: AI in production](https://facuo.github.io/index.md): I lead AI and machine learning projects for enterprise clients, and I build my own AI products. Electronics engineer in Córdoba, Argentina.
+- [Career](https://facuo.github.io/career.md): From AI delivery at Marvik back to Globant, MercadoLibre, my own engineering company and industrial electronics.
+- [Projects](https://facuo.github.io/projects.md): What I build on my own: ERPyme, ChatERP and Alfarero.
+- [ChatERP](https://facuo.github.io/chaterp.md): A management team of AI agents in an SME owner's WhatsApp, designed with its brakes first.
+- [Labs](https://facuo.github.io/labs.md): Experiments with software and hardware. Each one starts with a question.
+- [Journal](https://facuo.github.io/journal.md): One year, 52 Sundays: what I built each week of 2027, the number it gave and what failed.
+- [Contact](https://facuo.github.io/contact.md): Write to me about a role, a project, a talk or an idea.
+
+## Páginas en español
+
+- [Facundo Ompre: IA en producción](https://facuo.github.io/es/index.md): Lidero proyectos de IA y machine learning para grandes empresas, y construyo mis propios productos con IA. Ingeniero electrónico en Córdoba, Argentina.
+- [Carrera](https://facuo.github.io/es/career.md): De la IA en Marvik hacia atrás: Globant, MercadoLibre, mi propia empresa de ingeniería y la electrónica industrial.
+- [Proyectos](https://facuo.github.io/es/projects.md): Lo que construyo por mi cuenta: ERPyme, ChatERP y Alfarero.
+- [ChatERP](https://facuo.github.io/es/chaterp.md): Un equipo de gerencia con agentes de IA en el WhatsApp del dueño de una pyme, diseñado con los frenos primero.
+- [Labs](https://facuo.github.io/es/labs.md): Experimentos con software y hardware. Cada uno empieza por una pregunta.
+- [Diario](https://facuo.github.io/es/journal.md): Un año, 52 domingos: lo que armé cada semana de 2027, qué número dio y qué falló.
+- [Contacto](https://facuo.github.io/es/contact.md): Escribime por un rol, un proyecto, una charla o una idea.
+
+## Journal entries
+
+- [I put a collections agent to work in a made-up company](https://facuo.github.io/journal/collections-agent.md): Why I stopped looking for one product that fits every small business, and how the first runs went.
+- [Puse a un agente cobrador a trabajar en una empresa inventada](https://facuo.github.io/es/journal/collections-agent.md): Por qué dejé de buscar un producto que les sirva a todas las pymes, y cómo fueron las primeras corridas.
+
+## Elsewhere
+
+- [LinkedIn](https://www.linkedin.com/in/facundo-ompre/)
+- [GitHub](https://github.com/facuO)
