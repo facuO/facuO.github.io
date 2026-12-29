@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PymeSim: sos dueño de una pyme argentina, llegá a diciembre</title>
+<meta name="description" content="Un juego gratis en el navegador. Doce meses, veinte días hábiles por mes y problemas que pasan de verdad: cheques, sueldos, ARCA, el banco. Nadie te dice cuál es la buena.">
+<meta property="og:title" content="PymeSim">
+<meta property="og:description" content="Sos dueño de una pyme argentina. Llegá a diciembre.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://facuo.github.io/pymesim/">
+<link rel="canonical" href="https://facuo.github.io/pymesim/">
+<meta name="claude:search" content="PymeSim es un juego de gestión por turnos en español: sos dueño de una pyme argentina durante un año. Cada mes aparecen problemas en el galpón, la oficina, el banco y la calle; tenés veinte días hábiles y no alcanzan para todo. Seis personas con nombre te acompañan todo el año y se acuerdan de lo que les contestaste. Se ve como un cuaderno contable con una escena en pixel art del galpón. Simulador de empresa, tycoon de pymes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* A ledger sheet under a celeste sky: one column, the street scene on top, the decision card under it. */
+  --paper:#dfe7d8; --sheet:#f8faf3; --ink:#16233b; --soft:#55617a; --line:#bcc8b6; --sky:#74acdf; --sun:#f0b429; --good:#1f7a4d; --bad:#c23b22;
+  --display:"Pixelify Sans","Courier New",monospace; --body:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font:17px/1.45 var(--body);
+  background-image:linear-gradient(transparent 27px,rgba(22,35,59,.06) 28px);background-size:100% 28px}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.wrap{max-width:560px;margin:0 auto;padding:14px 16px 40px;display:flex;flex-direction:column;gap:12px}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.logo{font:700 26px/1 var(--display);letter-spacing:.01em}
+.logo span{color:var(--bad)}
+.mini{border:0;background:none;color:var(--soft);font-size:14px;text-decoration:underline;padding:6px}
+.year{display:grid;grid-template-columns:repeat(12,1fr);gap:4px}
+.year i{height:22px;border:2px solid var(--ink);background:var(--sheet);font:500 11px/18px var(--display);text-align:center;font-style:normal;color:var(--soft)}
+.year i.v{background:var(--good);color:#fff}.year i.r{background:var(--bad);color:#fff}.year i.a{background:var(--sun)}
+.year i.hoy{box-shadow:0 0 0 2px var(--sheet),0 0 0 4px var(--ink);color:var(--ink)}
+.scene{position:relative;border:3px solid var(--ink);background:var(--sky);line-height:0}
+.scene canvas{width:100%;height:auto;image-rendering:pixelated;image-rendering:crisp-edges;display:block}
+.scene .sign{position:absolute;left:0;right:0;top:6px;text-align:center;font:700 13px/1 var(--display);color:var(--sheet);text-shadow:2px 2px 0 var(--ink);letter-spacing:.08em}
+.scene .when{position:absolute;right:8px;bottom:8px;background:var(--ink);color:var(--sheet);font:500 14px/1 var(--display);padding:5px 8px;text-transform:uppercase}
+.hud{display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr;gap:6px}
+.m{background:var(--sheet);border:2px solid var(--ink);padding:6px 8px;min-width:0}
+.m small{display:block;font-size:12px;color:var(--soft);white-space:nowrap}
+.m b{font:700 19px/1.1 var(--display);font-variant-numeric:tabular-nums;white-space:nowrap}
+.m .g{height:7px;background:var(--line);margin-top:5px}
+.m .g u{display:block;height:100%;background:var(--ink)}
+.m.low b{color:var(--bad)}.m.low .g u{background:var(--bad)}
+.m .debe{font-size:12px;color:var(--bad);white-space:nowrap}
+.valor{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:14px;color:var(--soft)}
+.valor b{font:700 20px/1 var(--display);color:var(--ink)}
+.card{background:var(--sheet);border:3px solid var(--ink);box-shadow:6px 6px 0 var(--ink);padding:16px;display:flex;flex-direction:column;gap:10px;animation:in .18s ease-out}
+@keyframes in{from{transform:translateY(6px)}to{transform:none}}
+@media (prefers-reduced-motion:reduce){.card{animation:none}}
+.de{font:500 13px/1 var(--display);text-transform:uppercase;letter-spacing:.08em;color:var(--soft);display:flex;justify-content:space-between}
+h1,h2{font:700 24px/1.15 var(--display);margin:0;text-wrap:balance}
+p{margin:0}
+.ops{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+.op{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;background:var(--sheet);border:2px solid var(--ink);padding:11px 12px;min-height:48px}
+.op:hover:not(:disabled){background:var(--sun)}
+.op:active:not(:disabled){transform:translate(2px,2px)}
+.op:disabled{opacity:.45;cursor:not-allowed}
+.op .c{font:500 14px/1 var(--display);white-space:nowrap;color:var(--bad)}
+.op .c.gratis{color:var(--soft)}
+.go{background:var(--ink);color:var(--sheet);border:2px solid var(--ink);padding:13px;font:700 18px/1 var(--display);letter-spacing:.03em}
+.go:hover{background:var(--bad);border-color:var(--bad)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:500 14px/1 var(--display);border:2px solid currentColor;padding:4px 7px}
+.chip.up{color:var(--good)}.chip.down{color:var(--bad)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td{padding:4px 0;border-bottom:1px dashed var(--line)}
+td:last-child{text-align:right;white-space:nowrap}
+tr.tot td{border-bottom:0;border-top:2px solid var(--ink);font-weight:700;padding-top:7px}
+.neg{color:var(--bad)}.pos{color:var(--good)}
+ul{margin:0;padding-left:20px}
+li{margin:3px 0}
+.pick{display:grid;gap:10px}
+.pick button{text-align:left;background:var(--sheet);border:2px solid var(--ink);padding:12px;display:flex;flex-direction:column;gap:4px}
+.pick button:hover{background:var(--sun)}
+.pick b{font:700 19px/1.1 var(--display)}
+.pick small{color:var(--soft);font-size:14px}
+.stars{font:500 13px/1 var(--display);color:var(--bad)}
+.score{font:700 76px/0.95 var(--display);font-variant-numeric:tabular-nums}
+.share{white-space:pre-wrap;background:var(--paper);border:2px dashed var(--ink);padding:10px;font-size:15px}
+.fine{font-size:13px;color:var(--soft)}
+textarea{width:100%;font:inherit;border:2px solid var(--ink);padding:8px;background:var(--sheet)}
+
+.days{display:flex;align-items:center;gap:8px;font:500 14px/1 var(--display);text-transform:uppercase;letter-spacing:.04em}
+.days .d{flex:1;display:grid;grid-template-columns:repeat(20,1fr);gap:2px}
+.days .d i{height:12px;background:var(--ink)}.days .d i.x{background:var(--line)}
+.pin{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border:2px solid var(--ink);background:var(--sun);font:700 18px/26px var(--display);text-align:center;padding:0;box-shadow:2px 2px 0 var(--ink);animation:bob 1.2s steps(2) infinite}
+.pin.rojo{background:var(--bad);color:#fff}
+@keyframes bob{50%{transform:translateY(-3px)}}
+@media (prefers-reduced-motion:reduce){.pin{animation:none}}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border:2px solid var(--ink)}
+.tabs button{border:0;border-right:2px solid var(--ink);background:var(--sheet);padding:10px 2px;font:700 15px/1 var(--display)}
+.tabs button:last-child{border-right:0}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--sheet)}
+.tabs sup{color:var(--bad);font-size:12px}.tabs button[aria-selected=true] sup{color:var(--sun)}
+.item{display:flex;gap:10px;align-items:center;text-align:left;background:var(--sheet);border:2px solid var(--ink);padding:10px;width:100%}
+.item:hover:not(:disabled){background:var(--sun)}
+.item:disabled{opacity:.5;cursor:not-allowed}
+.item.rojo{border-color:var(--bad);box-shadow:inset 4px 0 0 var(--bad)}
+.item .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.item .tx b{font:700 17px/1.15 var(--display)}
+.item .tx small{color:var(--soft);font-size:13px}
+.cara{flex:none;width:38px;height:38px;border:2px solid var(--ink);color:#fff;font:700 18px/34px var(--display);text-align:center}
+.list{display:flex;flex-direction:column;gap:8px}
+.op{flex-direction:column;align-items:stretch;gap:6px}
+.op .fila{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.tags{display:flex;flex-wrap:wrap;gap:4px}
+.tag{font:500 12.5px/1 var(--display);padding:3px 5px;border:1.5px solid currentColor;white-space:nowrap}
+.tag.up{color:var(--good)}.tag.down{color:var(--bad)}.tag.dia{color:var(--soft)}.tag.riesgo{background:var(--bad);color:#fff;border-color:var(--bad)}
+.op.sec{border-style:dashed}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);border:2px solid var(--ink)}
+.seg button{border:0;border-right:2px solid var(--ink);background:var(--sheet);padding:10px 4px;font-size:15px}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--sun);font-weight:700}
+.rel{height:7px;background:var(--line);margin-top:4px}.rel u{display:block;height:100%;background:var(--ink)}
+.rel.low u{background:var(--bad)}
+.grupo{background:#e7f3df;border:2px solid var(--ink);padding:10px 12px;position:relative}
+.grupo small{display:block;font:500 12px/1 var(--display);text-transform:uppercase;letter-spacing:.06em;color:var(--good);margin-bottom:5px}
+.grupo b{font:700 20px/1.2 var(--display)}
+.cerrar{position:sticky;bottom:10px;z-index:3;box-shadow:4px 4px 0 var(--sun)}
+.prom{display:flex;gap:8px;align-items:baseline}
+.prom i{font-style:normal;font:700 15px/1 var(--display)}
+input[type=text]{width:100%;font:inherit;border:2px solid var(--ink);padding:10px;background:var(--sheet);color:var(--ink)}
+.pick button[aria-pressed=true]{background:var(--sun)}
+.pm{display:flex;gap:10px;font-size:13px}.pm .pos,.pm .neg{white-space:nowrap}
+.tuto{background:#fff6d8;box-shadow:6px 6px 0 var(--sun)}
+.amigo{border-top:2px dashed var(--line);padding-top:10px;display:flex;flex-direction:column;gap:6px}
+.fila2{display:grid;grid-template-columns:1fr auto;gap:8px}
+.fila2 .go{padding:10px 16px}
+.logros{display:grid;gap:6px}
+.logro{display:flex;gap:8px;align-items:baseline;opacity:.55}
+.logro.si{opacity:1}
+.logro i{font-style:normal;font:700 18px/1 var(--display);color:var(--sun)}
+.logro.si i{color:var(--good)}
+.logro b{display:block;font:700 15px/1.2 var(--display)}
+.logro small{color:var(--soft);font-size:13px}
+.de .mini{padding:0}
+.hud2{display:flex;justify-content:space-between;font-size:14px;color:var(--soft);gap:8px}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script src="engine.js"></script>
+<script>
+"use strict";
+let S = null, vista = "inicio", copiado = "", tab = "problemas", abierto = null, armado = { paso: 0, clave: null, origen: null, promesas: [], nombre: "" };
+let tuto = 0, codigoEscrito = "", avisoCodigo = "", verLogros = false;
+const leer = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, escribir = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const TUTO = [
+  ["Los problemas aparecen solos", "Cada signo de admiración en la escena es alguien que necesita una respuesta tuya. Los rojos son los que venís pateando o los que volvieron. También están en la lista de abajo."],
+  ["Tenés 20 días hábiles", "Cada respuesta te lleva días. No alcanzan para todo: elegí qué atendés vos, qué le delegás a Tito y qué dejás para el mes que viene."],
+  ["Las etiquetas avisan, a veces", "Cada opción dice qué mueve: la caja, los clientes, el equipo, los papeles o la relación con alguien. Algunas no dicen nada, y esas son las que más cuestan."],
+  ["La gente se acuerda", "En «Gente» ves cómo estás con cada uno. Lo que le contestes hoy a Sergio o a Don Ernesto te vuelve en dos meses."],
+  ["Cerrá el mes cuando quieras", "En «Plan» ponés precios y compras y ves cómo cerraría. Lo que quede sin decidir y esté por vencer se decide solo, casi siempre mal."]
+];
+const app = document.getElementById("app"), CLAVE = "pymesim.v2";
+function h(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) { if (k === "click") e.addEventListener("click", v); else if (k === "input") e.addEventListener("input", v); else if (v === true) e.setAttribute(k, ""); else if (v !== false && v != null) e.setAttribute(k, v); }
+  for (const k of kids.flat(3)) if (k != null && k !== false) e.append(k.nodeType ? k : String(k));
+  return e;
+}
+const txt = (x, s) => typeof x === "function" ? x(s) : x;
+function guardar() { try { S ? localStorage.setItem(CLAVE, JSON.stringify(S)) : localStorage.removeItem(CLAVE); } catch (e) {} }
+function act(f, quieto) { f(); guardar(); pintar(); if (!quieto) window.scrollTo(0, 0); }
+const NOMBRES = { cl: "Clientes", eq: "Equipo", re: "En regla" };
+const LUGAR = { banco: [9, 50], oficina: [36, 50], galpon: [51, 62], deposito: [85, 52], calle: [14, 88], cielo: [64, 20] };
+
+function escena(s) {
+  const W_ = 192, H_ = 84, c = h("canvas", { width: W_, height: H_, role: "img", "aria-label": "El frente de la empresa" }), x = c.getContext("2d");
+  const r = (col, a, b, w, hh) => { x.fillStyle = col; x.fillRect(a, b, w, hh); };
+  const mes = s ? Math.min(s.mes, 11) : 0, frio = mes >= 4 && mes <= 8, mal = s && s.deuda > 0, fab = s ? s.fabrica : false;
+  r(mal ? "#8fa3b8" : frio ? "#9cc4e8" : "#74acdf", 0, 0, W_, H_);
+  if (!mal) { r("#f0b429", 160, 8, 12, 12); r("#f0b429", 157, 13, 18, 2); r("#f0b429", 165, 5, 2, 18); }
+  for (const [a, b, w] of [[20, 12, 26], [70, 20, 20], [120, 9, 24]]) { r(mal ? "#5f6f82" : "#f8faf3", a, b, w, 5); r(mal ? "#5f6f82" : "#f8faf3", a + 4, b - 3, w - 10, 3); }
+  if (fab) { x.fillStyle = "#6f9a6a"; for (let i = 0; i < W_; i++) { const y = 46 - Math.round(10 * Math.sin(i / 23) + 6 * Math.sin(i / 9 + 1)); x.fillRect(i, y, 1, 30); } }
+  else for (const [a, w, hh] of [[150, 16, 30], [168, 24, 22]]) { r("#5d7391", a, 62 - hh, w, hh); for (let j = 0; j < hh - 6; j += 6) r("#d9e3ef", a + 3, 65 - hh + j, 3, 3); }
+  // the bank
+  r("#16233b", 3, 34, 30, 28); r("#f8faf3", 5, 40, 26, 22); r("#16233b", 3, 34, 30, 6); r("#f0b429", 14, 35, 8, 4); for (const a of [8, 15, 22]) r("#bcc8b6", a, 43, 3, 19); r("#16233b", 26, 50, 4, 12);
+  r("#3b4a3f", 0, 62, W_, 22); r("#55617a", 0, 66, W_, 12); for (let i = 4; i < W_; i += 16) r("#f8faf3", i, 71, 8, 1);
+  r("#16233b", 48, 22, 96, 42); r(fab ? "#d9b08c" : "#e8e2c9", 50, 24, 92, 38); r("#c23b22", 50, 24, 92, 9);
+  r("#16233b", 88, 42, 20, 20); r("#f8faf3", 90, 44, 16, 18); r("#74acdf", 58, 40, 18, 12); r("#74acdf", 116, 40, 18, 12); r("#16233b", 66, 40, 2, 12); r("#16233b", 124, 40, 2, 12);
+  if (fab) { r("#16233b", 126, 8, 10, 16); r("#8a8f98", 128, 10, 6, 14); r("#f8faf3", 129, 4, 5, 4); r("#f8faf3", 133, 1, 4, 3); }
+  if (s) {
+    const cajas = Math.max(0, Math.min(12, Math.round(s.stock / (s.D * 0.12))));
+    for (let i = 0; i < cajas; i++) { const col = i % 4, fila = Math.floor(i / 4); r("#16233b", 150 + col * 9, 54 - fila * 8, 9, 8); r("#c9954a", 151 + col * 9, 55 - fila * 8, 7, 6); }
+    const gente = (n, x0, color) => { for (let i = 0; i < n; i++) { const a = x0 + i * 7; r("#16233b", a + 1, 55, 3, 3); r(color, a, 58, 5, 5); r("#16233b", a, 63, 2, 3); r("#16233b", a + 3, 63, 2, 3); } };
+    gente(Math.min(s.personas, 6), 52, s.equipo < 35 ? "#8a8f98" : "#1f7a4d");
+    gente(Math.min(7, Math.round(s.clientes / 14)), 112, "#f0b429");
+    if (mult(s, "cap") > 0.9) { r("#16233b", 36, 68, 30, 13); r("#f8faf3", 37, 69, 19, 11); r("#c23b22", 57, 72, 8, 8); r("#16233b", 40, 80, 5, 4); r("#16233b", 56, 80, 5, 4); }
+    if (s.regla < 30) { r("#f0b429", 84, 50, 28, 4); r("#16233b", 88, 51, 3, 2); r("#16233b", 96, 51, 3, 2); r("#16233b", 104, 51, 3, 2); }
+  }
+  const pins = [], usados = {};
+  if (s && s.fase === "mes") s.bandeja.forEach((it, n) => { const ca = CARTAS[it.id], p = LUGAR[ca.lugar] || LUGAR.oficina, k = usados[ca.lugar] = (usados[ca.lugar] || 0) + 1;
+    pins.push(h("button", { class: "pin" + (it.edad > 0 || it.vuelve ? " rojo" : ""), style: "left:" + (p[0] + (k - 1) * 9) + "%;top:" + p[1] + "%", "aria-label": "Problema: " + txt(ca.titulo, s), click: () => act(() => { abierto = n; tab = "problemas"; }, true) }, "!")); });
+  return h("div", { class: "scene" }, c, h("div", { class: "sign" }, s ? EMPRESAS[s.clave].corto : "PYMESIM S.R.L."), pins, s && s.fase !== "fin" ? h("div", { class: "when" }, MESES[Math.min(s.mes, 11)] + " 2027") : null);
+}
+function medidor(nombre, v) { return h("div", { class: "m" + (v < 35 ? " low" : "") }, h("small", {}, nombre), h("b", {}, v), h("div", { class: "g", role: "img", "aria-label": nombre + ": " + v + " de 100" }, h("u", { style: "width:" + v + "%" }))); }
+function logo() { return h("div", { class: "logo" }, "Pyme", h("span", {}, "Sim")); }
+function cabecera(s) {
+  return [
+    h("div", { class: "bar" }, logo(), h("button", { class: "mini", click: () => act(() => { S = null; vista = "inicio"; armado = { paso: 0, clave: null, origen: null, promesas: [], nombre: "" }; }) }, "Empezar de nuevo")),
+    h("div", { class: "year", role: "img", "aria-label": "Mes " + Math.min(s.mes + 1, 12) + " de 12" }, MESES.map((m, i) => h("i", { class: (s.hist[i] ? s.hist[i].color : "") + (i === s.mes && s.fase !== "fin" ? " hoy" : "") }, m[0].toUpperCase()))),
+    escena(s),
+    h("div", { class: "hud" },
+      h("div", { class: "m" + (s.deuda > 0 ? " low" : "") }, h("small", {}, "Caja"), h("b", {}, plata(s.caja)), s.deuda > 0 ? h("div", { class: "debe" }, "banco " + plata(-s.deuda)) : h("div", { class: "debe", style: "color:var(--soft)" }, "sin deuda")),
+      medidor("Clientes", s.clientes), medidor("Equipo", s.equipo), medidor("En regla", s.regla)),
+    s.fase === "mes" || s.fase === "resultado" ? h("div", { class: "days", role: "img", "aria-label": "Te quedan " + s.dias + " días hábiles de 20" }, h("span", {}, "Te quedan " + s.dias + " días"), h("div", { class: "d" }, Array.from({ length: 20 }, (_, i) => h("i", { class: i < s.dias ? "" : "x" })))) : null,
+    h("div", { class: "valor" }, h("span", {}, "La empresa arrancó valiendo 100. Hoy vale"), h("b", {}, indice(s).toLocaleString("es-AR")))
+  ];
+}
+function etiquetas(s, o) {
+  const out = [], costo = o.c ? o.c(s) : 0;
+  if (o.d) out.push(h("span", { class: "tag dia" }, o.d + (o.d === 1 ? " día" : " días")));
+  if (costo >= 1000) out.push(h("span", { class: "tag down" }, "Caja " + plata(-costo)));
+  for (const t of (o.tags || "").split(" ").filter(Boolean)) {
+    if (t[0] === "!") { out.push(h("span", { class: "tag riesgo" }, t.slice(1).replace(/_/g, " "))); continue; }
+    const m = t.match(/^([a-z]+)([+-]+)$/); if (!m) continue;
+    const nombre = NOMBRES[m[1]] || GENTE[m[1]].nombre.replace("Don ", "").split(" ")[0], sube = m[2][0] === "+";
+    out.push(h("span", { class: "tag " + (sube ? "up" : "down") }, nombre + " " + (sube ? "▲" : "▼").repeat(m[2].length)));
+  }
+  return out.length ? h("div", { class: "tags" }, out) : null;
+}
+function chips(d) {
+  const out = [], n = { clientes: "Clientes", equipo: "Equipo", regla: "En regla" };
+  if (Math.abs(d.caja) >= 1000) out.push(h("span", { class: "chip " + (d.caja > 0 ? "up" : "down") }, "Caja " + (d.caja > 0 ? "+" : "") + plata(d.caja)));
+  for (const k in n) if (d[k]) out.push(h("span", { class: "chip " + (d[k] > 0 ? "up" : "down") }, n[k] + " " + (d[k] > 0 ? "+" : "−") + Math.abs(d[k])));
+  for (const k in d.gente || {}) out.push(h("span", { class: "chip " + (d.gente[k] > 0 ? "up" : "down") }, GENTE[k].nombre.replace("Don ", "").split(" ")[0] + " " + (d.gente[k] > 0 ? "+" : "−") + Math.abs(d.gente[k])));
+  return out.length ? h("div", { class: "chips" }, out) : null;
+}
+function cara(k) { const g = GENTE[k]; return h("span", { class: "cara", style: "background:" + g.color, "aria-hidden": "true" }, g.nombre.replace("Don ", "")[0]); }
+
+function pantallaInicio() {
+  const a = armado, sig = (ok, f, t) => h("button", { class: "go", disabled: !ok, style: ok ? null : "opacity:.4", click: () => act(f) }, t);
+  let cuerpo;
+  if (a.paso === 0) cuerpo = [h("h1", {}, "Sos dueño de una pyme argentina. Llegá a diciembre."),
+    h("p", {}, "Doce meses. Cada mes te caen problemas de los que pasan de verdad y tenés veinte días hábiles, que no alcanzan para todo. Lo que no atendés se arrastra y vuelve peor. Seis personas te acompañan todo el año y se acuerdan de lo que les contestaste."),
+    h("div", { class: "pick" }, Object.entries(EMPRESAS).map(([k, e]) => h("button", { click: () => act(() => { a.clave = k; a.semilla = undefined; a.paso = 1; }) }, h("span", { class: "stars" }, e.rubro.toUpperCase() + " · " + e.dificil), h("b", {}, e.nombre), h("small", {}, e.about)))),
+    h("div", { class: "amigo" }, h("b", {}, "¿Te pasaron un código?"), h("p", { class: "fine" }, "Jugás la misma empresa con los mismos problemas, en el mismo orden, y comparan."),
+      h("div", { class: "fila2" }, h("input", { type: "text", placeholder: "T-1A2B3C", "aria-label": "Código de partida", value: codigoEscrito, autocapitalize: "characters", input: e => { codigoEscrito = e.target.value; } }),
+        h("button", { class: "go", click: () => act(() => { const c = deCodigo(codigoEscrito); if (!c) { avisoCodigo = "Ese código no es válido. Tiene una letra, un guion y hasta siete letras o números."; return; } avisoCodigo = ""; a.clave = c.clave; a.semilla = c.semilla; a.paso = 1; }, true) }, "Jugar")),
+      avisoCodigo ? h("p", { class: "fine neg", role: "alert" }, avisoCodigo) : null),
+    h("button", { class: "mini", click: () => act(() => { verLogros = !verLogros; }, true) }, (verLogros ? "Ocultar" : "Ver") + " logros (" + leer("pymesim.logros", []).length + " de " + Object.keys(LOGROS).length + ")"),
+    verLogros ? listaLogros(leer("pymesim.logros", []), []) : null,
+    h("p", { class: "fine" }, "Las empresas y las personas son inventadas. La inflación, la tasa del descubierto, los recargos de ARCA y la comisión de Mercado Libre siguen datos públicos de diciembre de 2026.")];
+  else if (a.paso === 1) cuerpo = [h("div", { class: "de" }, h("span", {}, "Paso 2 de 3")), h("h2", {}, "¿Cómo llegaste a ser el dueño?"),
+    h("div", { class: "pick" }, Object.entries(ORIGENES).map(([k, o]) => h("button", { click: () => act(() => { a.origen = k; a.paso = 2; }) }, h("b", {}, o.t), h("span", { class: "pm" }, h("span", { class: "pos" }, "+ " + o.mas), h("span", { class: "neg" }, "− " + o.menos)))))];
+  else cuerpo = [h("div", { class: "de" }, h("span", {}, "Paso 3 de 3"), h("span", {}, a.promesas.length + " de 3")), h("h2", {}, "Elegí tres promesas para este año"),
+    h("p", {}, "Se miden en diciembre. Cada una cumplida suma 6 puntos; cada una rota, resta 6."),
+    h("div", { class: "pick" }, Object.entries(PROMESAS).map(([k, p]) => { const on = a.promesas.includes(k); return h("button", { "aria-pressed": on ? "true" : "false", disabled: !on && a.promesas.length >= 3, click: () => act(() => { on ? a.promesas.splice(a.promesas.indexOf(k), 1) : a.promesas.push(k); }, true) }, h("b", {}, (on ? "✓ " : "") + p.t), h("small", {}, p.que)); })),
+    sig(a.promesas.length === 3, () => { S = nueva(a.clave, a.semilla ?? ((Math.random() * 2 ** 31) | 0), a.origen, a.promesas.slice()); vista = "juego"; tab = "problemas"; abierto = null; tuto = leer("pymesim.tuto", false) ? 0 : 1; }, "Abrir la persiana")];
+  return [h("div", { class: "bar" }, logo(), a.paso ? h("button", { class: "mini", click: () => act(() => { a.paso--; }) }, "Volver") : null), escena(null), h("div", { class: "card" }, cuerpo)];
+}
+
+function hojaProblema(s, n) {
+  const it = s.bandeja[n], c = CARTAS[it.id], g = GENTE[c.quien], queda = (c.plazo || 0) - it.edad;
+  return h("div", { class: "card" },
+    h("div", { class: "de" }, h("span", {}, g.nombre + " · " + g.rol), h("span", { style: queda <= 0 ? "color:var(--bad)" : null }, queda <= 0 ? "vence este mes" : "aguanta " + queda + (queda === 1 ? " mes" : " meses"))),
+    h("h2", {}, txt(c.titulo, s)), h("p", {}, txt(c.texto, s)),
+    h("div", { class: "ops" }, c.op.map((o, i) => { const ok = alcanza(s, o), sinDias = (o.d || 0) > s.dias;
+      return h("button", { class: "op", disabled: !ok, click: () => act(() => { decidir(s, n, i); abierto = null; }) }, h("div", { class: "fila" }, h("span", {}, o.t), !ok ? h("span", { class: "c" }, sinDias ? "no te dan los días" : "no te alcanza") : null), etiquetas(s, o)); }),
+      h("button", { class: "op sec", disabled: !puedeDelegar(s), click: () => act(() => { delegar(s, n); abierto = null; }) }, h("div", { class: "fila" }, h("span", {}, "Delegar en Tito"), h("span", { class: "c gratis" }, s.flags.sinTito ? "Tito se fue" : s.delegadas >= 2 ? "ya tiene dos encima" : "0 días")), h("div", { class: "tags" }, h("span", { class: "tag dia" }, "Decide él, a su manera"))),
+      h("button", { class: "op sec", click: () => act(() => { abierto = null; }, true) }, h("div", { class: "fila" }, h("span", {}, "Patearlo"), h("span", { class: "c gratis" }, "0 días")), h("div", { class: "tags" }, h("span", { class: "tag " + (queda <= 0 ? "riesgo" : "dia") }, queda <= 0 ? "Si cerrás el mes así, se decide solo" : "Puede escalar")))));
+}
+function tabProblemas(s) {
+  if (abierto != null && s.bandeja[abierto]) return hojaProblema(s, abierto);
+  if (!s.bandeja.length) return h("div", { class: "card" }, h("h2", {}, "No hay nada prendido fuego"), h("p", {}, "Usá los días que te quedan en «Hacer», mirá el plan del mes y cerrá cuando quieras."));
+  return h("div", { class: "list" }, s.bandeja.map((it, n) => { const c = CARTAS[it.id], g = GENTE[c.quien], queda = (c.plazo || 0) - it.edad, rojo = it.edad > 0 || it.vuelve;
+    return h("button", { class: "item" + (rojo ? " rojo" : ""), click: () => act(() => { abierto = n; }, true) }, cara(c.quien), h("span", { class: "tx" }, h("b", {}, txt(c.titulo, s)), h("small", {}, g.nombre + (it.vuelve ? " · volvió" : it.edad > 0 ? " · lo venís pateando" : "") + (queda <= 0 ? " · vence este mes" : ""))), h("span", { "aria-hidden": "true" }, "›")); }));
+}
+function tabHacer(s) {
+  return h("div", { class: "list" }, h("p", { class: "fine" }, "Lo que nadie te pide y hace la diferencia. Cada cosa te lleva días."), Object.entries(HACER).map(([k, a]) => { const ok = puedeHacer(s, k), espera = s.hechas[k] !== undefined && s.mes - s.hechas[k] < a.cada;
+    return h("button", { class: "item", disabled: !ok, click: () => act(() => hacer(s, k)) }, h("span", { class: "tx" }, h("b", {}, a.t), h("small", {}, espera ? "Ya lo hiciste hace poco." : a.que), etiquetas(s, a))); }));
+}
+function tabPlan(s) {
+  const p = vistaPrevia(s), seg = (clave, k) => h("div", { class: "seg", role: "group" }, CARTAS[clave].op.map((o, i) => h("button", { "aria-pressed": s.plan[k] === i ? "true" : "false", click: () => act(() => { s.plan[k] = i; }, true) }, o.t)));
+  return h("div", { class: "card" }, h("div", { class: "de" }, h("span", {}, "Plan de " + MESES[s.mes])),
+    h("b", {}, "Precios"), seg("precios", "precio"), h("b", {}, s.fabrica ? "Cuánto producir" : "Cuánta mercadería comprar"), seg("reponer", "compra"),
+    h("p", { class: "fine" }, "Hoy tenés " + num(s.stock) + " " + s.unidad + " y esperás vender unas " + num(demandaEsperada(s)) + ". Tu equipo puede entregar hasta " + num(capacidad(s)) + "."),
+    h("table", {}, h("tbody", {}, h("tr", {}, h("td", {}, "Si cerraras hoy, el mes daría"), h("td", { class: p.resultado < 0 ? "neg" : "pos" }, plata(p.resultado))), h("tr", {}, h("td", {}, "Caja al cierre (estimada)"), h("td", { class: p.deuda > 0 ? "neg" : "" }, p.deuda > 0 ? "banco " + plata(-p.deuda) : plata(p.caja))))),
+    h("p", { class: "fine" }, "Es una estimación: no cuenta lo que todavía no decidiste."));
+}
+function tabGente(s) {
+  return h("div", { class: "list" }, Object.entries(GENTE).map(([k, g]) => { const v = s.gente[k], fuera = k === "tito" && s.flags.sinTito;
+    return h("div", { class: "item" }, cara(k), h("span", { class: "tx" }, h("b", {}, g.nombre), h("small", {}, g.rol + ". " + (fuera ? "Se fue a la competencia." : g.que)), fuera ? null : h("div", { class: "rel" + (v < 35 ? " low" : ""), role: "img", "aria-label": "Relación: " + v + " de 100" }, h("u", { style: "width:" + v + "%" })))); }),
+    s.promesas.length ? h("div", { class: "card" }, h("div", { class: "de" }, h("span", {}, "Lo que prometiste")), promesasCumplidas(s).map(p => h("div", { class: "prom" }, h("i", { class: p.ok ? "pos" : "neg" }, p.ok ? "VA" : "ROTA"), h("span", {}, p.t)))) : null);
+}
+function listaLogros(tengo, nuevos, solo) {
+  return h("div", { class: "logros" }, Object.entries(LOGROS).filter(([k]) => !solo || tengo.includes(k)).map(([k, l]) => h("div", { class: "logro" + (tengo.includes(k) ? " si" : "") }, h("i", { "aria-hidden": "true" }, tengo.includes(k) ? "★" : "☆"),
+    h("span", {}, h("b", {}, l[0] + (nuevos.includes(k) ? " · nuevo" : "")), h("small", {}, l[1])))));
+}
+function tarjetaTuto() {
+  const [t, x] = TUTO[tuto - 1], fin = tuto === TUTO.length, cerrar = () => { tuto = 0; escribir("pymesim.tuto", true); };
+  return h("div", { class: "card tuto", role: "note" }, h("div", { class: "de" }, h("span", {}, "Cómo se juega · " + tuto + " de " + TUTO.length), h("button", { class: "mini", click: () => act(cerrar, true) }, "Saltar")),
+    h("b", {}, t), h("p", {}, x), h("button", { class: "go", click: () => act(() => { fin ? cerrar() : tuto++; }, true) }, fin ? "A trabajar" : "Siguiente"));
+}
+function pantallaMes(s) {
+  if (s.fase === "resultado") return [h("div", { class: "card" }, h("div", { class: "de" }, h("span", {}, s.ultimo.titulo)), h("p", {}, s.ultimo.texto), chips(s.ultimo.d), h("button", { class: "go", click: () => act(() => seguir(s)) }, "Seguir"))];
+  const pest = [["problemas", "Problemas", s.bandeja.length], ["hacer", "Hacer"], ["plan", "Plan"], ["gente", "Gente"]];
+  const urg = s.bandeja.filter(it => (CARTAS[it.id].plazo || 0) - it.edad <= 0).length;
+  return [tuto ? tarjetaTuto() : null, h("div", { class: "tabs", role: "tablist" }, pest.map(([k, t, n]) => h("button", { role: "tab", "aria-selected": tab === k ? "true" : "false", click: () => act(() => { tab = k; abierto = null; }, true) }, t, n ? h("sup", {}, " " + n) : null))),
+    tab === "hacer" ? tabHacer(s) : tab === "plan" ? tabPlan(s) : tab === "gente" ? tabGente(s) : tabProblemas(s),
+    abierto == null && !tuto ? h("button", { class: "go cerrar", click: () => act(() => { cerrarMes(s); abierto = null; tab = "problemas"; }) }, "Cerrar " + MESES[s.mes] + (urg ? " · " + urg + (urg === 1 ? " vence" : " vencen") : "")) : null];
+}
+function pantallaInforme(s) {
+  const r = s.informe, fila = (a, v, cls) => h("tr", { class: cls || "" }, h("td", {}, a), h("td", { class: v < 0 ? "neg" : "" }, plata(v)));
+  const d = { caja: 0, clientes: r.dClientes, equipo: r.dEquipo, regla: r.dRegla };
+  return h("div", { class: "card" }, h("div", { class: "de" }, h("span", {}, "Cierre de " + MESES[r.mes])),
+    h("div", { class: "grupo" }, h("small", {}, "Grupo «Comerciantes de la zona»"), h("b", {}, r.titular)),
+    h("p", {}, "La empresa vale ", h("b", {}, r.indice.toLocaleString("es-AR")), ", ", h("span", { class: r.d >= 0 ? "pos" : "neg" }, (r.d >= 0 ? "+" : "−") + Math.abs(r.d).toLocaleString("es-AR", { maximumFractionDigits: 1 })), " contra el mes pasado."), chips(d),
+    h("table", {}, h("tbody", {}, fila("Vendiste", r.ventas), fila(s.fabrica ? "Insumos de lo vendido" : "Mercadería vendida", -r.cmv), fila("Sueldos", -r.sueldos), fila("Alquiler y otros gastos", -r.gastos), fila("Impuestos", -r.impuestos),
+      r.interes > 1000 ? fila("Intereses", -r.interes) : null, Math.abs(r.otros) > 50000 ? fila(r.otros < 0 ? "Pérdidas que no pasan por caja" : "Ganancias por tenencia", r.otros) : null, fila(r.resultado >= 0 ? "Ganaste" : "Perdiste", r.resultado, "tot"))),
+    r.notas.length ? [h("b", {}, "Lo que pasó"), h("ul", {}, r.notas.map(n => h("li", {}, n)))] : null,
+    r.seviene.length && !s.fin ? [h("b", {}, "Lo que se viene"), h("ul", {}, r.seviene.map(n => h("li", {}, n)))] : null,
+    h("button", { class: "go", click: () => act(() => seguir(s)) }, s.fin ? "Ver cómo terminó el año" : "Empezar " + MESES[s.mes]));
+}
+function pantallaFin(s) {
+  const [t, sub] = titulo(s), texto = compartir(s), pr = promesasCumplidas(s), gane = logros(s), antes = leer("pymesim.logros", []), nuevos = gane.filter(k => !antes.includes(k));
+  if (nuevos.length && !s.logrosGuardados) { escribir("pymesim.logros", antes.concat(nuevos)); s.logrosGuardados = nuevos; guardar(); }
+  const recien = s.logrosGuardados || [], todos = leer("pymesim.logros", []);
+  return h("div", { class: "card" }, h("div", { class: "de" }, h("span", {}, s.nombre + " · " + (s.fin === "concurso" ? "hasta " + MESES[s.mes - 1] : "año completo"))), h("h1", {}, t), h("div", { class: "score" }, puntaje(s).toLocaleString("es-AR")), h("p", {}, sub),
+    pr.map(p => h("div", { class: "prom" }, h("i", { class: p.ok ? "pos" : "neg" }, p.ok ? "+6" : "−6"), h("span", {}, p.t + (p.ok ? ": cumplida" : ": rota")))),
+    h("b", {}, "Logros de esta partida: " + gane.length + (recien.length ? " (" + recien.length + (recien.length === 1 ? " nuevo)" : " nuevos)") : "")), gane.length ? listaLogros(gane, recien, true) : h("p", { class: "fine" }, "Ninguno esta vez. Llevás " + todos.length + " de " + Object.keys(LOGROS).length + " en total."),
+    h("div", { class: "share", id: "texto" }, texto),
+    h("button", { class: "go", click: () => { const ok = () => { copiado = "Copiado. Pegalo donde quieras."; pintar(); }, no = () => { copiado = "manual"; pintar(); };
+      try { navigator.clipboard.writeText(texto).then(ok, no); } catch (e) { no(); } } }, "Copiar mi resultado"),
+    copiado === "manual" ? h("textarea", { rows: 6, readonly: true, "aria-label": "Resultado para copiar" }, texto) : copiado ? h("p", { class: "fine", role: "status" }, copiado) : null,
+    h("button", { class: "item", click: () => act(() => { S = null; vista = "inicio"; copiado = ""; armado = { paso: 0, clave: null, origen: null, promesas: [], nombre: "" }; }) }, h("span", { class: "tx" }, h("b", {}, "Jugar otra vez"))),
+    h("p", { class: "fine" }, "El número es cuánto vale la empresa al final, descontada la inflación (caja, mercadería y lo que te deben, menos lo que debés), más o menos 6 por cada promesa."));
+}
+function pintar() {
+  if (!S || vista === "inicio") return app.replaceChildren(...pantallaInicio());
+  app.replaceChildren(...[...cabecera(S), S.fase === "fin" ? pantallaFin(S) : S.fase === "informe" ? pantallaInforme(S) : pantallaMes(S)].flat().filter(Boolean));
+}
+function arrancar(d) {
+  try { const g = (d && d.S) || JSON.parse(localStorage.getItem(CLAVE) || "null"); if (g && g.v === 2 && EMPRESAS[g.clave]) { S = g; vista = "juego"; } } catch (e) {}
+  window.claude?.hot?.snapshot(() => ({ S }));
+  pintar();
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(arrancar) : arrancar(window.claude?.hot?.data ?? {});
+</script>
+</body>
+</html>
