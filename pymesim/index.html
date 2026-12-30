@@ -487,12 +487,17 @@ function tarjetaPostal(s) {
 // Music made by the page itself: two square voices and a bass, no files. It starts with the first tap and can be turned off.
 const SON = { ctx: null, on: leer("pymesim.musica", true), paso: 0, cuando: 0, reloj: null, gan: null };
 const NOTA = n => 440 * Math.pow(2, (n - 69) / 12);
-// Sixteen steps a bar, four bars. 0 is a rest. One tune for a normal month, one for a month in the red.
+// Two tunes of our own in traditional Argentine rhythms. 0 is a rest.
+// A normal month: a chacarera, six quavers a bar, the bass in two against the strum in three, bombo on rim and skin.
+// A month in the red or under a storm: a slow milonga, eight semiquavers a bar over the 3-3-2 bass.
 const TEMAS = {
-  bien: { tempo: 132, mel: [72,0,76,0,79,0,76,72, 74,0,77,0,81,0,77,0, 76,0,79,0,84,0,79,76, 74,72,71,0,74,0,67,0, 72,0,76,0,79,0,81,79, 77,0,74,0,72,0,69,0, 71,0,74,0,77,0,74,71, 72,0,0,67,72,0,0,0],
-          bajo: [48,0,0,48,55,0,48,0, 53,0,0,53,60,0,53,0, 48,0,0,48,55,0,48,0, 55,0,0,55,50,0,43,0, 45,0,0,45,52,0,45,0, 53,0,0,53,48,0,53,0, 55,0,0,55,50,0,55,0, 48,0,0,43,48,0,0,0] },
-  mal: { tempo: 104, mel: [69,0,0,72,0,0,76,0, 74,0,72,0,71,0,0,0, 69,0,0,72,0,0,77,0, 76,0,0,0,74,0,72,0, 72,0,0,76,0,0,81,0, 79,0,77,0,76,0,0,0, 74,0,0,71,0,0,68,0, 69,0,0,0,0,0,0,0],
-         bajo: [45,0,0,0,52,0,0,0, 43,0,0,0,50,0,0,0, 41,0,0,0,48,0,0,0, 40,0,0,0,47,0,40,0, 45,0,0,0,52,0,0,0, 41,0,0,0,48,0,0,0, 40,0,0,0,47,0,0,0, 45,0,0,0,45,0,0,0] } };
+  bien: { d: 0.2, bar: 6, mel: [76,0,72,76,0,81, 79,0,76,72,0,69, 71,0,74,76,0,74, 72,0,71,69,0,0, 77,0,74,77,0,81, 79,0,76,79,0,76, 74,0,71,68,0,71, 69,0,0,69,0,0,
+                              81,0,84,81,0,76, 79,0,76,72,0,76, 80,0,76,74,0,71, 72,0,76,81,0,0, 86,0,81,77,0,74, 84,0,79,76,0,72, 71,0,74,76,80,76, 81,0,0,69,0,0],
+          bajo: [45,0,0,52,0,0, 45,0,0,52,0,0, 40,0,0,47,0,0, 45,0,0,52,0,0, 50,0,0,45,0,0, 48,0,0,43,0,0, 40,0,0,47,0,0, 45,0,0,45,0,0],
+          acorde: [[57,60,64], [57,60,64], [56,59,62], [57,60,64], [57,62,65], [55,60,64], [56,59,62], [57,60,64]], rasgueo: [2, 4], aro: [0, 3], parche: [2, 4, 5] },
+  mal: { d: 0.165, bar: 8, mel: [74,0,0,77,0,0,81,0, 79,0,77,0,76,0,74,0, 73,0,0,76,0,0,79,0, 77,0,76,0,74,0,0,0, 79,0,0,82,0,0,86,0, 84,0,81,0,77,0,74,0, 76,0,73,0,69,0,73,0, 74,0,0,0,0,0,0,0],
+         bajo: [50,0,0,57,0,0,62,0, 50,0,0,57,0,0,62,0, 45,0,0,52,0,0,57,0, 45,0,0,52,0,0,50,0, 43,0,0,50,0,0,55,0, 50,0,0,57,0,0,62,0, 45,0,0,52,0,0,57,0, 50,0,0,57,0,0,50,0],
+         acorde: [[62,65,69], [62,65,69], [61,64,67], [61,64,67], [62,67,70], [62,65,69], [61,64,67], [62,65,69]], rasgueo: [4], aro: [], parche: [] } };
 function tono(f, t, dur, tipo, vol) {
   const c = SON.ctx, o = c.createOscillator(), g = c.createGain(); o.type = tipo; o.frequency.setValueAtTime(f, t);
   g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
@@ -501,15 +506,17 @@ function tono(f, t, dur, tipo, vol) {
 function tema() { return S && vista === "juego" && S.fase !== "fin" && (S.deuda > 0 || clima(S).size) ? TEMAS.mal : TEMAS.bien; }
 function compas() {
   const c = SON.ctx; if (!c || !SON.on) return;
-  while (SON.cuando < c.currentTime + 0.25) { const T = tema(), d = 60 / T.tempo / 4, i = SON.paso % T.mel.length;
-    if (T.mel[i]) tono(NOTA(T.mel[i]), SON.cuando, d * 1.8, "square", 0.05);
-    if (T.bajo[i]) tono(NOTA(T.bajo[i]), SON.cuando, d * 2.6, "triangle", 0.11);
-    if (i % 4 === 2) tono(4200, SON.cuando, 0.03, "square", 0.008);
-    SON.cuando += d; SON.paso++; }
+  while (SON.cuando < c.currentTime + 0.25) { const T = tema(), t = SON.cuando, i = SON.paso % T.mel.length, k = i % T.bar, n = Math.floor(SON.paso / T.bar);
+    if (T.mel[i]) tono(NOTA(T.mel[i]), t, T.d * 1.9, "square", 0.045);
+    if (T.bajo[i % T.bajo.length]) tono(NOTA(T.bajo[i % T.bajo.length]), t, T.d * 2.4, "triangle", 0.12);
+    if (T.rasgueo.includes(k)) T.acorde[n % T.acorde.length].forEach((m, j) => tono(NOTA(m), t + j * 0.012, T.d * 0.9, "triangle", 0.035));
+    if (T.aro.includes(k)) tono(1900, t, 0.025, "square", 0.012);
+    if (T.parche.includes(k)) tono(82, t, 0.16, "sine", 0.16);
+    SON.cuando += T.d; SON.paso++; }
 }
 function sonar() {
   if (!SON.on) return;
-  try { if (!SON.ctx) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; SON.ctx = new A(); SON.gan = SON.ctx.createGain(); SON.gan.gain.value = 0.6; SON.gan.connect(SON.ctx.destination); }
+  try { if (!SON.ctx) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; SON.ctx = new A(); SON.gan = SON.ctx.createGain(); SON.gan.gain.value = 2.2; SON.gan.connect(SON.ctx.destination); }
     if (SON.ctx.state === "suspended") SON.ctx.resume();
     if (!SON.reloj) { SON.cuando = SON.ctx.currentTime + 0.08; SON.reloj = setInterval(compas, 60); } } catch (e) {}
 }
