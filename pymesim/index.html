@@ -140,6 +140,28 @@ input[type=text]{width:100%;font:inherit;border:2px solid var(--ink);padding:10p
 .logro b{display:block;font:700 15px/1.2 var(--display)}
 .logro small{color:var(--soft);font-size:13px}
 .de .mini{padding:0}
+.cara{padding:0;overflow:hidden;line-height:0}.cara canvas{width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;display:block}
+.cara.fuera{filter:grayscale(1);opacity:.55}
+.m{position:relative}
+.flota{position:absolute;right:-2px;top:-18px;font:700 15px/1 var(--display);background:var(--sheet);border:2px solid currentColor;padding:2px 4px;white-space:nowrap;z-index:2;pointer-events:none;animation:flota 1.9s ease-out forwards}
+.flota.up{color:var(--good)}.flota.down{color:var(--bad)}
+@keyframes flota{0%{transform:translateY(14px);opacity:0}15%{opacity:1}70%{opacity:1}100%{transform:translateY(-16px);opacity:0}}
+.m.late{animation:late .5s steps(2) 2}
+@keyframes late{50%{background:var(--sun)}}
+.scene .fx{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.scene .fx canvas{position:absolute;width:auto;image-rendering:pixelated;image-rendering:crisp-edges}
+.moneda{position:absolute;width:3.2%;aspect-ratio:1;background:var(--sun);border:2px solid var(--ink);left:50%;top:52%;opacity:0}
+.moneda.entra{animation:entra 1.1s ease-in forwards}.moneda.sale{background:var(--bad);animation:sale 1.1s ease-in forwards}
+@keyframes entra{0%{transform:translate(var(--dx),-340%);opacity:0}20%{opacity:1}100%{transform:translate(0,0);opacity:0}}
+@keyframes sale{0%{transform:translate(0,0);opacity:1}100%{transform:translate(var(--dx),420%);opacity:0}}
+.fx .camion{height:17%;top:80%;left:19%;animation:camion 2.2s ease-in forwards}
+@keyframes camion{0%{transform:none}12%{transform:translateX(-3%)}100%{transform:translateX(560%)}}
+.fx .sevan{height:13%;top:64%;left:30%;animation:sevan 2.6s linear forwards}
+@keyframes sevan{0%{transform:none;opacity:1}85%{opacity:1}100%{transform:translateX(900%);opacity:0}}
+.fx .llegan{height:13%;top:64%;left:-6%;animation:llegan 2.2s linear forwards}
+@keyframes llegan{0%{transform:none;opacity:1}80%{opacity:1}100%{transform:translateX(520%);opacity:0}}
+@media (prefers-reduced-motion:reduce){.flota{animation:none;top:-12px}.m.late{animation:none}.scene .fx{display:none}}
+.postal{width:100%;height:auto;border:2px solid var(--ink);display:block;background:var(--paper)}
 .hud2{display:flex;justify-content:space-between;font-size:14px;color:var(--soft);gap:8px}
 </style>
 </head>
@@ -167,40 +189,99 @@ function h(tag, attrs, ...kids) {
 }
 const txt = (x, s) => typeof x === "function" ? x(s) : x;
 function guardar() { try { S ? localStorage.setItem(CLAVE, JSON.stringify(S)) : localStorage.removeItem(CLAVE); } catch (e) {} }
-function act(f, quieto) { f(); guardar(); pintar(); if (!quieto) window.scrollTo(0, 0); }
+function act(f, calmo) {
+  const a = S && { caja: S.caja - S.deuda, personas: S.personas, clientes: S.clientes, equipo: S.equipo, regla: S.regla, fase: S.fase, mes: S.mes };
+  f();
+  fx = a && S && !calmo ? { caja: S.fase === "resultado" || a.fase === "mes" && S.fase === "informe" ? S.caja - S.deuda - a.caja : 0, personas: S.personas - a.personas, clientes: S.clientes - a.clientes, equipo: S.equipo - a.equipo, regla: S.regla - a.regla, cierre: a.fase === "mes" && S.fase === "informe" } : null;
+  guardar(); pintar(); fx = null; if (!calmo) window.scrollTo(0, 0);
+}
 const NOMBRES = { cl: "Clientes", eq: "Equipo", re: "En regla" };
 const LUGAR = { banco: [9, 50], oficina: [36, 50], galpon: [51, 62], deposito: [85, 52], calle: [14, 88], cielo: [64, 20] };
 
-function escena(s) {
-  const W_ = 192, H_ = 84, c = h("canvas", { width: W_, height: H_, role: "img", "aria-label": "El frente de la empresa" }), x = c.getContext("2d");
-  const r = (col, a, b, w, hh) => { x.fillStyle = col; x.fillRect(a, b, w, hh); };
-  const mes = s ? Math.min(s.mes, 11) : 0, frio = mes >= 4 && mes <= 8, mal = s && s.deuda > 0, fab = s ? s.fabrica : false;
-  r(mal ? "#8fa3b8" : frio ? "#9cc4e8" : "#74acdf", 0, 0, W_, H_);
-  if (!mal) { r("#f0b429", 160, 8, 12, 12); r("#f0b429", 157, 13, 18, 2); r("#f0b429", 165, 5, 2, 18); }
-  for (const [a, b, w] of [[20, 12, 26], [70, 20, 20], [120, 9, 24]]) { r(mal ? "#5f6f82" : "#f8faf3", a, b, w, 5); r(mal ? "#5f6f82" : "#f8faf3", a + 4, b - 3, w - 10, 3); }
-  if (fab) { x.fillStyle = "#6f9a6a"; for (let i = 0; i < W_; i++) { const y = 46 - Math.round(10 * Math.sin(i / 23) + 6 * Math.sin(i / 9 + 1)); x.fillRect(i, y, 1, 30); } }
-  else for (const [a, w, hh] of [[150, 16, 30], [168, 24, 22]]) { r("#5d7391", a, 62 - hh, w, hh); for (let j = 0; j < hh - 6; j += 6) r("#d9e3ef", a + 3, 65 - hh + j, 3, 3); }
+// What the scene shows on top of the company: read from the problems on the table and the one just answered. It never touches the game.
+const CLIMA = { inundacion: "agua lluvia", emergencia: "agua", tormenta: "lluvia rayo", granizo: "granizo", incendio: "humo", sequia: "seca", calor: "seca", rayo: "lluvia rayo sinluz", corteLuz: "sinluz", luz: "sinluz", tarifa: "sinluz",
+  paro: "persiana", asamblea: "persiana pancarta", paritaria: "pancarta", robo: "robo", rotura: "averia", inspeccionTrabajo: "inspector", inspeccionNegro: "inspector", arca: "inspector", muni: "inspector", muniVuelve: "inspector", habilitacion: "inspector" };
+let ultimaCarta = null, reloj = 0, fx = null;
+const quieto = () => window.matchMedia && matchMedia("(prefers-reduced-motion:reduce)").matches;
+function clima(s) {
+  const e = new Set();
+  if (!s || s.fase === "fin") return e;
+  const ids = s.fase === "mes" ? s.bandeja.map(it => it.id) : s.fase === "resultado" && ultimaCarta ? [ultimaCarta] : [];
+  for (const id of ids) for (const k of (CLIMA[id] || "").split(" ")) if (k) e.add(k);
+  if (s.flags && s.flags.conflicto) e.add("pancarta");
+  return e;
+}
+function dibujar(x, s, e, t, sinCamioneta) {
+  const W_ = 192, H_ = 84, r = (col, a, b, w, hh) => { x.fillStyle = col; x.fillRect(a, b, w, hh); };
+  const mes = s ? Math.min(s.mes, 11) : 0, frio = mes >= 4 && mes <= 8, fab = s ? s.fabrica : false;
+  const tormenta = e.has("lluvia") || e.has("granizo") || e.has("agua"), mal = (s && s.deuda > 0) || tormenta, seca = e.has("seca") && !tormenta, humo = e.has("humo");
+  const flash = e.has("rayo") && t % 14 === 3;
+  r(flash ? "#e8eef5" : tormenta ? "#56657a" : humo ? "#b9a38c" : seca ? "#e8c98a" : mal ? "#8fa3b8" : frio ? "#9cc4e8" : "#74acdf", 0, 0, W_, H_);
+  if (seca) { r("#e2572b", 156, 4, 20, 20); r("#f0b429", 158, 6, 16, 16); for (const [a, b] of [[152, 13], [177, 13], [165, 0], [165, 25]]) r("#e2572b", a, b, 3, 2); }
+  else if (!mal && !humo) { r("#f0b429", 160, 8, 12, 12); r("#f0b429", 157, 13, 18, 2); r("#f0b429", 165, 5, 2, 18); }
+  const nube = tormenta ? "#3b4658" : mal || humo ? "#5f6f82" : "#f8faf3";
+  if (!seca) for (const [a, b, w] of [[20, 12, 26], [70, 20, 20], [120, 9, 24]].concat(tormenta ? [[150, 14, 30], [-6, 22, 24]] : [])) { const d = tormenta ? (t >> 1) % 3 - 1 : 0; r(nube, a + d, b, w, 5); r(nube, a + 4 + d, b - 3, w - 10, 3); }
+  if (e.has("rayo") && (t % 14 === 3 || t % 14 === 4)) { for (const [a, b, w, hh] of [[98, 14, 3, 8], [95, 21, 3, 7], [99, 27, 3, 6], [96, 32, 2, 6]]) r("#f0b429", a, b, w, hh); }
+  if (fab) { x.fillStyle = seca ? "#b79a55" : humo ? "#5b5a4c" : "#6f9a6a"; for (let i = 0; i < W_; i++) { const y = 46 - Math.round(10 * Math.sin(i / 23) + 6 * Math.sin(i / 9 + 1)); x.fillRect(i, y, 1, 30); }
+    if (humo) for (let i = 150; i < 190; i += 5) { const y = 46 - Math.round(10 * Math.sin(i / 23) + 6 * Math.sin(i / 9 + 1)), f = (t + i) % 3; r("#e2572b", i, y - 3 - f, 3, 4 + f); r("#f0b429", i + 1, y - 1 - f, 1, 2 + f); } }
+  else for (const [a, w, hh] of [[150, 16, 30], [168, 24, 22]]) { r("#5d7391", a, 62 - hh, w, hh); for (let j = 0; j < hh - 6; j += 6) r(e.has("sinluz") ? "#2b3a55" : "#d9e3ef", a + 3, 65 - hh + j, 3, 3);
+    if (humo && a === 168) for (let i = 0; i < 4; i++) { const f = (t + i) % 3; r("#e2572b", 170 + i * 5, 38 - f, 4, 4 + f); r("#f0b429", 171 + i * 5, 40 - f, 2, 2 + f); } }
+  if (humo) for (let i = 0; i < 7; i++) { const yy = (t * 2 + i * 9) % 44, a = 168 + ((i * 7) % 16) - yy / 3 + Math.round(2 * Math.sin((t + i * 3) / 2)); r(i % 2 ? "#4a4f57" : "#6c7079", a, 34 - yy, 9 + (yy >> 3), 5 + (yy >> 4)); }
   // the bank
   r("#16233b", 3, 34, 30, 28); r("#f8faf3", 5, 40, 26, 22); r("#16233b", 3, 34, 30, 6); r("#f0b429", 14, 35, 8, 4); for (const a of [8, 15, 22]) r("#bcc8b6", a, 43, 3, 19); r("#16233b", 26, 50, 4, 12);
-  r("#3b4a3f", 0, 62, W_, 22); r("#55617a", 0, 66, W_, 12); for (let i = 4; i < W_; i += 16) r("#f8faf3", i, 71, 8, 1);
+  r(seca ? "#7a6a3f" : "#3b4a3f", 0, 62, W_, 22); r("#55617a", 0, 66, W_, 12); for (let i = 4; i < W_; i += 16) r("#f8faf3", i, 71, 8, 1);
+  // the company
+  const vidrio = e.has("sinluz") ? "#2b3a55" : "#74acdf";
   r("#16233b", 48, 22, 96, 42); r(fab ? "#d9b08c" : "#e8e2c9", 50, 24, 92, 38); r("#c23b22", 50, 24, 92, 9);
-  r("#16233b", 88, 42, 20, 20); r("#f8faf3", 90, 44, 16, 18); r("#74acdf", 58, 40, 18, 12); r("#74acdf", 116, 40, 18, 12); r("#16233b", 66, 40, 2, 12); r("#16233b", 124, 40, 2, 12);
-  if (fab) { r("#16233b", 126, 8, 10, 16); r("#8a8f98", 128, 10, 6, 14); r("#f8faf3", 129, 4, 5, 4); r("#f8faf3", 133, 1, 4, 3); }
+  r("#16233b", 88, 42, 20, 20); r(e.has("sinluz") ? "#39465c" : "#f8faf3", 90, 44, 16, 18); r(vidrio, 58, 40, 18, 12); r(vidrio, 116, 40, 18, 12); r("#16233b", 66, 40, 2, 12); r("#16233b", 124, 40, 2, 12);
+  if (e.has("robo")) { for (const [a, b] of [[118, 42], [120, 44], [122, 46], [121, 49], [119, 47], [127, 43], [129, 46]]) r("#16233b", a, b, 2, 2); }
+  if (e.has("persiana")) { for (const [a, b, w, hh] of [[90, 44, 16, 18], [58, 40, 18, 12], [116, 40, 18, 12]]) { r("#8a8f98", a, b, w, hh); for (let j = 1; j < hh; j += 3) r("#55617a", a, b + j, w, 1); } }
+  if (e.has("sinluz")) { r("#16233b", 43, 30, 2, 32); r("#16233b", 39, 32, 10, 2); r("#16233b", 45, 34, 1, 6); r("#16233b", 46, 40, 1, 5); if (t % 6 < 2) r("#f0b429", 46, 45, 2, 2); }
+  if (fab) { r("#16233b", 126, 8, 10, 16); r("#8a8f98", 128, 10, 6, 14); if (!e.has("sinluz") && !e.has("persiana") && !e.has("averia")) { const f = t % 4; r("#f8faf3", 129 + f, 4 - f, 5, 4); r("#f8faf3", 133 + f, 1 - f, 4, 3); } }
+  if (e.has("averia")) for (let i = 0; i < 4; i++) { const yy = (t * 2 + i * 8) % 26; r("#39465c", 124 + (i * 5) % 9 + (yy >> 3), 24 - yy, 6, 4); }
   if (s) {
     const cajas = Math.max(0, Math.min(12, Math.round(s.stock / (s.D * 0.12))));
     for (let i = 0; i < cajas; i++) { const col = i % 4, fila = Math.floor(i / 4); r("#16233b", 150 + col * 9, 54 - fila * 8, 9, 8); r("#c9954a", 151 + col * 9, 55 - fila * 8, 7, 6); }
-    const gente = (n, x0, color) => { for (let i = 0; i < n; i++) { const a = x0 + i * 7; r("#16233b", a + 1, 55, 3, 3); r(color, a, 58, 5, 5); r("#16233b", a, 63, 2, 3); r("#16233b", a + 3, 63, 2, 3); } };
-    gente(Math.min(s.personas, 6), 52, s.equipo < 35 ? "#8a8f98" : "#1f7a4d");
-    gente(Math.min(7, Math.round(s.clientes / 14)), 112, "#f0b429");
-    if (mult(s, "cap") > 0.9) { r("#16233b", 36, 68, 30, 13); r("#f8faf3", 37, 69, 19, 11); r("#c23b22", 57, 72, 8, 8); r("#16233b", 40, 80, 5, 4); r("#16233b", 56, 80, 5, 4); }
+    const gente = (n, x0, color, salta) => { for (let i = 0; i < n; i++) { const a = x0 + i * 7, y = salta && (t + i) % 4 < 2 ? -1 : 0; r("#16233b", a + 1, 55 + y, 3, 3); r(color, a, 58 + y, 5, 5); r("#16233b", a, 63, 2, 3); r("#16233b", a + 3, 63, 2, 3); } };
+    const eq = Math.min(s.personas, 6);
+    gente(eq, 52, s.equipo < 35 ? "#8a8f98" : "#1f7a4d", e.has("pancarta"));
+    if (e.has("pancarta") && eq > 1) { const y = t % 4 < 2 ? 0 : -1; r("#16233b", 53, 47 + y, 1, 8); r("#16233b", 52 + eq * 7 - 4, 47 + y, 1, 8); r("#f8faf3", 53, 46 + y, eq * 7 - 4, 5); for (let i = 56; i < 50 + eq * 7; i += 4) r("#c23b22", i, 48 + y, 2, 1); }
+    if (!e.has("persiana") && !e.has("agua")) gente(Math.min(7, Math.round(s.clientes / 14)), 112, "#f0b429");
+    if (e.has("inspector")) { r("#16233b", 81, 55, 3, 3); r("#55617a", 80, 58, 5, 5); r("#f8faf3", 84, 59, 3, 4); r("#16233b", 80, 63, 2, 3); r("#16233b", 83, 63, 2, 3); }
+    if (mult(s, "cap") > 0.9 && !sinCamioneta) { r("#16233b", 36, 68, 30, 13); r("#f8faf3", 37, 69, 19, 11); r("#c23b22", 57, 72, 8, 8); r("#16233b", 40, 80, 5, 4); r("#16233b", 56, 80, 5, 4); }
     if (s.regla < 30) { r("#f0b429", 84, 50, 28, 4); r("#16233b", 88, 51, 3, 2); r("#16233b", 96, 51, 3, 2); r("#16233b", 104, 51, 3, 2); }
   }
+  if (e.has("agua")) { r("#3f78ad", 0, 57, W_, 27); r("#2f6190", 0, 70, W_, 14); for (let i = 0; i < 14; i++) { const a = (i * 29 + t * 3) % (W_ + 12) - 12; r("#a9cdea", a, 59 + (i * 5) % 22, 7, 1); } r("#c9954a", (40 + t) % 220 - 14, 60, 7, 5); r("#16233b", (40 + t) % 220 - 14, 60, 7, 1); }
+  if (e.has("lluvia")) { x.fillStyle = "#cfe0f1"; for (let i = 0; i < 70; i++) { const a = (i * 37 + t * 5) % W_, b = (i * 53 + t * 13) % H_; x.fillRect(a, b, 1, 4); } }
+  if (e.has("granizo")) { for (let i = 0; i < 46; i++) { const a = (i * 41 + t * 3) % W_, b = (i * 59 + t * 11) % H_; r("#f8faf3", a, b, 2, 2); } for (let i = 0; i < 16; i++) r("#f8faf3", (i * 47 + (t >> 2) * 13) % W_, 62 + (i * 7) % 20, 2, 1); }
+  if (flash) { x.fillStyle = "rgba(248,250,243,.35)"; x.fillRect(0, 0, W_, H_); }
+}
+const LEYENDA = { agua: "Se inundó la zona", granizo: "Cae granizo", humo: "Hay un incendio cerca", seca: "Semanas sin llover", sinluz: "Sin luz", persiana: "Persiana baja", pancarta: "La gente está reclamando", lluvia: "Tormenta", robo: "Entraron a robar", averia: "La máquina está rota", inspector: "Hay un inspector en la puerta" };
+function escena(s) {
+  const W_ = 192, H_ = 84, e = clima(s), que = Object.keys(LEYENDA).filter(k => e.has(k)).map(k => LEYENDA[k]);
+  const c = h("canvas", { width: W_, height: H_, role: "img", "aria-label": "El frente de la empresa" + (que.length ? ". " + que.join(". ") + "." : "") }), x = c.getContext("2d");
+  const sale = fx && fx.cierre && s && mult(s, "cap") > 0.9;
+  dibujar(x, s, e, reloj, sale);
+  if (e.size && !quieto()) { const paso = () => { if (!c.isConnected) return; reloj++; dibujar(x, s, e, reloj, false); setTimeout(paso, 140); }; setTimeout(() => { if (c.isConnected) paso(); }, sale ? 2300 : 140); }
   const pins = [], usados = {};
   if (s && s.fase === "mes") s.bandeja.forEach((it, n) => { const ca = CARTAS[it.id], p = LUGAR[ca.lugar] || LUGAR.oficina, k = usados[ca.lugar] = (usados[ca.lugar] || 0) + 1;
     pins.push(h("button", { class: "pin" + (it.edad > 0 || it.vuelve ? " rojo" : ""), style: "left:" + (p[0] + (k - 1) * 9) + "%;top:" + p[1] + "%", "aria-label": "Problema: " + txt(ca.titulo, s), click: () => act(() => { abierto = n; tab = "problemas"; }, true) }, "!")); });
-  return h("div", { class: "scene" }, c, h("div", { class: "sign" }, s ? EMPRESAS[s.clave].corto : "PYMESIM S.R.L."), pins, s && s.fase !== "fin" ? h("div", { class: "when" }, MESES[Math.min(s.mes, 11)] + " 2027") : null);
+  return h("div", { class: "scene" }, c, efectos(s, sale), h("div", { class: "sign" }, s ? EMPRESAS[s.clave].corto : "PYMESIM S.R.L."), pins, s && s.fase !== "fin" ? h("div", { class: "when" }, MESES[Math.min(s.mes, 11)] + " 2027") : null);
 }
-function medidor(nombre, v) { return h("div", { class: "m" + (v < 35 ? " low" : "") }, h("small", {}, nombre), h("b", {}, v), h("div", { class: "g", role: "img", "aria-label": nombre + ": " + v + " de 100" }, h("u", { style: "width:" + v + "%" }))); }
+// Movement after a decision: only a picture of numbers the game already changed.
+function sprite(w, hh, clase, f) { const c = h("canvas", { width: w, height: hh, class: clase, "aria-hidden": "true" }), x = c.getContext("2d"); f((col, a, b, ww, h2) => { x.fillStyle = col; x.fillRect(a, b, ww, h2); }); return c; }
+function efectos(s, sale) {
+  if (!fx || !s) return null;
+  const out = [];
+  if (Math.abs(fx.caja) >= 1000) { const n = Math.max(2, Math.min(7, Math.round(Math.abs(fx.caja) / (W(s) * 0.12)))); for (let i = 0; i < n; i++) out.push(h("i", { class: "moneda " + (fx.caja > 0 ? "entra" : "sale"), style: "--dx:" + ((i - (n - 1) / 2) * 190) + "%;animation-delay:" + (i * 90) + "ms" })); }
+  if (sale) out.push(sprite(30, 14, "camion", r => { r("#16233b", 0, 0, 30, 13); r("#f8faf3", 1, 1, 19, 11); r("#c23b22", 21, 4, 8, 8); r("#16233b", 4, 12, 5, 2); r("#16233b", 20, 12, 5, 2); }));
+  const persona = (r, a, col) => { r("#16233b", a + 1, 0, 3, 3); r(col, a, 3, 5, 5); r("#16233b", a, 8, 2, 3); r("#16233b", a + 3, 8, 2, 3); };
+  if (fx.personas < 0) out.push(sprite(7 * Math.min(3, -fx.personas), 11, "sevan", r => { for (let i = 0; i < Math.min(3, -fx.personas); i++) persona(r, i * 7, "#8a8f98"); }));
+  if (fx.personas > 0) out.push(sprite(7 * Math.min(3, fx.personas), 11, "llegan", r => { for (let i = 0; i < Math.min(3, fx.personas); i++) persona(r, i * 7, "#1f7a4d"); }));
+  return out.length ? h("div", { class: "fx", "aria-hidden": "true" }, out) : null;
+}
+function flota(v, texto) { return fx && v ? h("span", { class: "flota " + (v > 0 ? "up" : "down"), "aria-hidden": "true" }, texto) : null; }
+function medidor(nombre, v, d) { return h("div", { class: "m" + (v < 35 ? " low" : "") + (fx && d ? " late" : "") }, flota(d, (d > 0 ? "+" : "−") + Math.abs(d)), h("small", {}, nombre), h("b", {}, v), h("div", { class: "g", role: "img", "aria-label": nombre + ": " + v + " de 100" }, h("u", { style: "width:" + v + "%" }))); }
 function logo() { return h("div", { class: "logo" }, "Pyme", h("span", {}, "Sim")); }
 function cabecera(s) {
   return [
@@ -208,8 +289,8 @@ function cabecera(s) {
     h("div", { class: "year", role: "img", "aria-label": "Mes " + Math.min(s.mes + 1, 12) + " de 12" }, MESES.map((m, i) => h("i", { class: (s.hist[i] ? s.hist[i].color : "") + (i === s.mes && s.fase !== "fin" ? " hoy" : "") }, m[0].toUpperCase()))),
     escena(s),
     h("div", { class: "hud" },
-      h("div", { class: "m" + (s.deuda > 0 ? " low" : "") }, h("small", {}, "Caja"), h("b", {}, plata(s.caja)), s.deuda > 0 ? h("div", { class: "debe" }, "banco " + plata(-s.deuda)) : h("div", { class: "debe", style: "color:var(--soft)" }, "sin deuda")),
-      medidor("Clientes", s.clientes), medidor("Equipo", s.equipo), medidor("En regla", s.regla)),
+      h("div", { class: "m" + (s.deuda > 0 ? " low" : "") + (fx && Math.abs(fx.caja) >= 1000 ? " late" : "") }, fx && Math.abs(fx.caja) >= 1000 ? flota(fx.caja, (fx.caja > 0 ? "+" : "") + plata(fx.caja)) : null, h("small", {}, "Caja"), h("b", {}, plata(s.caja)), s.deuda > 0 ? h("div", { class: "debe" }, "banco " + plata(-s.deuda)) : h("div", { class: "debe", style: "color:var(--soft)" }, "sin deuda")),
+      medidor("Clientes", s.clientes, fx && fx.clientes), medidor("Equipo", s.equipo, fx && fx.equipo), medidor("En regla", s.regla, fx && fx.regla)),
     s.fase === "mes" || s.fase === "resultado" ? h("div", { class: "days", role: "img", "aria-label": "Te quedan " + s.dias + " días hábiles de 20" }, h("span", {}, "Te quedan " + s.dias + " días"), h("div", { class: "d" }, Array.from({ length: 20 }, (_, i) => h("i", { class: i < s.dias ? "" : "x" })))) : null,
     h("div", { class: "valor" }, h("span", {}, "La empresa arrancó valiendo 100. Hoy vale"), h("b", {}, indice(s).toLocaleString("es-AR")))
   ];
@@ -233,7 +314,35 @@ function chips(d) {
   for (const k in d.gente || {}) out.push(h("span", { class: "chip " + (d.gente[k] > 0 ? "up" : "down") }, GENTE[k].nombre.replace("Don ", "").split(" ")[0] + " " + (d.gente[k] > 0 ? "+" : "−") + Math.abs(d.gente[k])));
   return out.length ? h("div", { class: "chips" }, out) : null;
 }
-function cara(k) { const g = GENTE[k]; return h("span", { class: "cara", style: "background:" + g.color, "aria-hidden": "true" }, g.nombre.replace("Don ", "")[0]); }
+// Six faces, 12 by 12. The mouth and the eyebrows follow how you stand with each one.
+const ROSTRO = { tito: { piel: "#d9a066", pelo: "#3b2a1a", gorra: "#16233b" }, marta: { piel: "#f1c9a5", pelo: "#7a3b2e", largo: 1, lentes: 1 }, walter: { piel: "#c68642", pelo: "#16233b", barba: 1 },
+  paula: { piel: "#f1c9a5", pelo: "#e0b84c", largo: 1, rodete: 1 }, ernesto: { piel: "#e9b98f", pelo: "#d9dde2", bigote: "#d9dde2", calvo: 1 }, sergio: { piel: "#d9a066", pelo: "#5a3d1e", auricular: 1 } };
+function rostro(r, k, v, fondo) {
+  const f = ROSTRO[k], T = "#16233b", animo = v >= 65 ? 1 : v < 35 ? -1 : 0;
+  r(fondo, 0, 0, 12, 12); r(f.piel, 3, 3, 6, 7); r(f.piel, 2, 5, 1, 3); r(f.piel, 9, 5, 1, 3); r(f.piel, 5, 10, 2, 1);
+  if (f.calvo) { r(f.pelo, 2, 3, 1, 3); r(f.pelo, 9, 3, 1, 3); r(f.pelo, 4, 2, 4, 1); } else { r(f.pelo, 3, 1, 6, 2); r(f.pelo, 2, 2, 1, 3); r(f.pelo, 9, 2, 1, 3); }
+  if (f.largo) { r(f.pelo, 1, 3, 2, 7); r(f.pelo, 9, 3, 2, 7); r(f.piel, 2, 5, 1, 2); r(f.piel, 9, 5, 1, 2); }
+  if (f.rodete) r(f.pelo, 5, 0, 2, 1);
+  if (f.gorra) { r(f.gorra, 2, 1, 8, 2); r(f.gorra, 8, 3, 3, 1); }
+  r(T, 4, 5, 1, 1); r(T, 7, 5, 1, 1);
+  if (animo < 0) { r(T, 3, 3, 1, 1); r(T, 4, 4, 1, 1); r(T, 8, 3, 1, 1); r(T, 7, 4, 1, 1); }
+  if (f.lentes) { r(T, 3, 4, 6, 1); r("#cfe0f1", 3, 5, 2, 2); r("#cfe0f1", 7, 5, 2, 2); r(T, 5, 5, 2, 1); r(T, 4, 5, 1, 1); r(T, 7, 5, 1, 1); }
+  if (f.barba) { r(f.pelo, 3, 7, 6, 3); r(f.pelo, 2, 6, 1, 3); r(f.pelo, 9, 6, 1, 3); r(f.piel, 5, 8, 2, 1); }
+  if (f.bigote) r(f.bigote, 4, 7, 4, 1);
+  const boca = f.barba ? "#f8faf3" : "#7a2318";
+  if (animo > 0) { r(boca, 4, 8, 1, 1); r(boca, 7, 8, 1, 1); r(boca, 5, 9, 2, 1); if (f.barba) { r(boca, 5, 8, 2, 1); r(f.pelo, 5, 9, 2, 1); r(boca, 4, 7, 1, 1); r(boca, 7, 7, 1, 1); r(f.pelo, 4, 8, 1, 1); r(f.pelo, 7, 8, 1, 1); } }
+  else if (animo < 0) { r(boca, 5, 8, 2, 1); r(boca, 4, 9, 1, 1); r(boca, 7, 9, 1, 1); }
+  else r(boca, 5, 8, 2, 1);
+  if (f.auricular) { r(T, 2, 2, 8, 1); r(T, 1, 4, 1, 3); r(T, 1, 7, 3, 1); }
+  r(fondo === "#16233b" ? "#55617a" : T, 3, 11, 6, 1);
+}
+const ANIMO = v => v >= 65 ? "contento" : v < 35 ? "enojado" : "serio";
+function cara(k, s) {
+  const g = GENTE[k], v = s ? s.gente[k] : 50, fuera = s && k === "tito" && s.flags.sinTito;
+  const c = h("canvas", { width: 12, height: 12 }), x = c.getContext("2d");
+  rostro((col, a, b, w, hh) => { x.fillStyle = col; x.fillRect(a, b, w, hh); }, k, fuera ? 20 : v, g.color);
+  return h("span", { class: "cara" + (fuera ? " fuera" : ""), style: "background:" + g.color, role: "img", "aria-label": g.nombre.split(" ").slice(-2)[0] + ", " + (fuera ? "se fue" : ANIMO(v)) }, c);
+}
 
 function pantallaInicio() {
   const a = armado, sig = (ok, f, t) => h("button", { class: "go", disabled: !ok, style: ok ? null : "opacity:.4", click: () => act(f) }, t);
@@ -260,18 +369,18 @@ function pantallaInicio() {
 function hojaProblema(s, n) {
   const it = s.bandeja[n], c = CARTAS[it.id], g = GENTE[c.quien], queda = (c.plazo || 0) - it.edad;
   return h("div", { class: "card" },
-    h("div", { class: "de" }, h("span", {}, g.nombre + " · " + g.rol), h("span", { style: queda <= 0 ? "color:var(--bad)" : null }, queda <= 0 ? "vence este mes" : "aguanta " + queda + (queda === 1 ? " mes" : " meses"))),
+    h("div", { class: "de", style: "align-items:center;gap:8px" }, h("span", { style: "display:flex;align-items:center;gap:8px" }, cara(c.quien, s), g.nombre + " · " + g.rol), h("span", { style: queda <= 0 ? "color:var(--bad)" : null }, queda <= 0 ? "vence este mes" : "aguanta " + queda + (queda === 1 ? " mes" : " meses"))),
     h("h2", {}, txt(c.titulo, s)), voz(s, it) ? h("p", { class: "voz", style: "border-color:" + g.color }, "«" + voz(s, it) + "»") : null, h("p", {}, txt(c.texto, s)),
     h("div", { class: "ops" }, c.op.map((o, i) => { const ok = alcanza(s, o), sinDias = (o.d || 0) > s.dias;
-      return h("button", { class: "op", disabled: !ok, click: () => act(() => { decidir(s, n, i); abierto = null; }) }, h("div", { class: "fila" }, h("span", {}, o.t), !ok ? h("span", { class: "c" }, sinDias ? "no te dan los días" : "no te alcanza") : null), etiquetas(s, o)); }),
-      h("button", { class: "op sec", disabled: !puedeDelegar(s), click: () => act(() => { delegar(s, n); abierto = null; }) }, h("div", { class: "fila" }, h("span", {}, "Delegar en Tito"), h("span", { class: "c gratis" }, s.flags.sinTito ? "Tito se fue" : s.delegadas >= 2 ? "ya tiene dos encima" : "0 días")), h("div", { class: "tags" }, h("span", { class: "tag dia" }, "Decide él, a su manera"))),
+      return h("button", { class: "op", disabled: !ok, click: () => act(() => { ultimaCarta = it.id; decidir(s, n, i); abierto = null; }) }, h("div", { class: "fila" }, h("span", {}, o.t), !ok ? h("span", { class: "c" }, sinDias ? "no te dan los días" : "no te alcanza") : null), etiquetas(s, o)); }),
+      h("button", { class: "op sec", disabled: !puedeDelegar(s), click: () => act(() => { ultimaCarta = it.id; delegar(s, n); abierto = null; }) }, h("div", { class: "fila" }, h("span", {}, "Delegar en Tito"), h("span", { class: "c gratis" }, s.flags.sinTito ? "Tito se fue" : s.delegadas >= 2 ? "ya tiene dos encima" : "0 días")), h("div", { class: "tags" }, h("span", { class: "tag dia" }, "Decide él, a su manera"))),
       h("button", { class: "op sec", click: () => act(() => { abierto = null; }, true) }, h("div", { class: "fila" }, h("span", {}, "Patearlo"), h("span", { class: "c gratis" }, "0 días")), h("div", { class: "tags" }, h("span", { class: "tag " + (queda <= 0 ? "riesgo" : "dia") }, queda <= 0 ? "Si cerrás el mes así, se decide solo" : "Puede escalar")))));
 }
 function tabProblemas(s) {
   if (abierto != null && s.bandeja[abierto]) return hojaProblema(s, abierto);
   if (!s.bandeja.length) return h("div", { class: "card" }, h("h2", {}, "No hay nada prendido fuego"), h("p", {}, "Usá los días que te quedan en «Hacer», mirá el plan del mes y cerrá cuando quieras."));
   return h("div", { class: "list" }, s.bandeja.map((it, n) => { const c = CARTAS[it.id], g = GENTE[c.quien], queda = (c.plazo || 0) - it.edad, rojo = it.edad > 0 || it.vuelve;
-    return h("button", { class: "item" + (rojo ? " rojo" : ""), click: () => act(() => { abierto = n; }, true) }, cara(c.quien), h("span", { class: "tx" }, h("b", {}, txt(c.titulo, s)), h("small", {}, g.nombre + (it.vuelve ? " · volvió" : it.edad > 0 ? " · lo venís pateando" : "") + (queda <= 0 ? " · vence este mes" : ""))), h("span", { "aria-hidden": "true" }, "›")); }));
+    return h("button", { class: "item" + (rojo ? " rojo" : ""), click: () => act(() => { abierto = n; }, true) }, cara(c.quien, s), h("span", { class: "tx" }, h("b", {}, txt(c.titulo, s)), h("small", {}, g.nombre + (it.vuelve ? " · volvió" : it.edad > 0 ? " · lo venís pateando" : "") + (queda <= 0 ? " · vence este mes" : ""))), h("span", { "aria-hidden": "true" }, "›")); }));
 }
 function tabHacer(s) {
   return h("div", { class: "list" }, h("p", { class: "fine" }, "Lo que nadie te pide y hace la diferencia. Cada cosa te lleva días."), Object.entries(HACER).map(([k, a]) => { const ok = puedeHacer(s, k), espera = s.hechas[k] !== undefined && s.mes - s.hechas[k] < a.cada;
@@ -287,7 +396,7 @@ function tabPlan(s) {
 }
 function tabGente(s) {
   return h("div", { class: "list" }, Object.entries(GENTE).map(([k, g]) => { const v = s.gente[k], fuera = k === "tito" && s.flags.sinTito;
-    return h("div", { class: "item" }, cara(k), h("span", { class: "tx" }, h("b", {}, g.nombre), h("small", {}, g.rol + ". " + (fuera ? "Se fue a la competencia." : g.que)), fuera ? null : h("div", { class: "rel" + (v < 35 ? " low" : ""), role: "img", "aria-label": "Relación: " + v + " de 100" }, h("u", { style: "width:" + v + "%" })))); }),
+    return h("div", { class: "item" }, cara(k, s), h("span", { class: "tx" }, h("b", {}, g.nombre), h("small", {}, g.rol + ". " + (fuera ? "Se fue a la competencia." : g.que)), fuera ? null : h("div", { class: "rel" + (v < 35 ? " low" : ""), role: "img", "aria-label": "Relación: " + v + " de 100" }, h("u", { style: "width:" + v + "%" })))); }),
     (s.veces || 0) ? h("div", { class: "card" }, h("div", { class: "de" }, h("span", { style: "color:var(--bad)" }, "Por la banquina")), h("p", {}, banquina(s).replace(": −10.", ".")),
       enGris(s).map(t => h("div", { class: "prom" }, h("i", { class: "neg" }, "!"), h("span", {}, t))),
       h("p", { class: "fine" }, costumbre(s) ? "Tres sin corregir ya es la forma de trabajar de la empresa: los papeles se gastan todos los meses, Marta se aleja y resta 10 al final. Se endereza en «Hacer»." : (s.torcido || 0) ? "Una vez es un mal mes. Tres sin corregir es costumbre. Se endereza en «Hacer»." : "Está corregido.")) : null,
@@ -331,12 +440,48 @@ function pantallaFin(s) {
     pr.map(p => h("div", { class: "prom" }, h("i", { class: p.ok ? "pos" : "neg" }, p.ok ? "+6" : "−6"), h("span", {}, p.t + (p.ok ? ": cumplida" : ": rota")))),
     h("div", { class: "prom" }, h("i", { class: costumbre(s) ? "neg" : "pos" }, costumbre(s) ? "−10" : (s.veces || 0) ? "·" : "✓"), h("span", {}, banquina(s).replace(": −10.", "."))),
     h("b", {}, "Logros de esta partida: " + gane.length + (recien.length ? " (" + recien.length + (recien.length === 1 ? " nuevo)" : " nuevos)") : "")), gane.length ? listaLogros(gane, recien, true) : h("p", { class: "fine" }, "Ninguno esta vez. Llevás " + todos.length + " de " + Object.keys(LOGROS).length + " en total."),
+    tarjetaPostal(s),
     h("div", { class: "share", id: "texto" }, texto),
-    h("button", { class: "go", click: () => { const ok = () => { copiado = "Copiado. Pegalo donde quieras."; pintar(); }, no = () => { copiado = "manual"; pintar(); };
-      try { navigator.clipboard.writeText(texto).then(ok, no); } catch (e) { no(); } } }, "Copiar mi resultado"),
+    h("button", { class: "item", click: () => { const ok = () => { copiado = "Copiado. Pegalo donde quieras."; pintar(); }, no = () => { copiado = "manual"; pintar(); };
+      try { navigator.clipboard.writeText(texto).then(ok, no); } catch (e) { no(); } } }, h("span", { class: "tx" }, h("b", {}, "Copiar el texto"))),
     copiado === "manual" ? h("textarea", { rows: 6, readonly: true, "aria-label": "Resultado para copiar" }, texto) : copiado ? h("p", { class: "fine", role: "status" }, copiado) : null,
-    h("button", { class: "item", click: () => act(() => { S = null; vista = "inicio"; copiado = ""; armado = { paso: 0, clave: null, origen: null, promesas: [], nombre: "" }; }) }, h("span", { class: "tx" }, h("b", {}, "Jugar otra vez"))),
+    h("button", { class: "item", click: () => act(() => { S = null; vista = "inicio"; copiado = ""; avisoPostal = ""; armado = { paso: 0, clave: null, origen: null, promesas: [], nombre: "" }; }) }, h("span", { class: "tx" }, h("b", {}, "Jugar otra vez"))),
     h("p", { class: "fine" }, "El número es cuánto vale la empresa al final, descontada la inflación (caja, mercadería y lo que te deben, menos lo que debés), más o menos 6 por cada promesa, y menos 10 si ir por la banquina se te hizo costumbre."));
+}
+// The year on one picture, to share where a text is not enough.
+function postal(s) {
+  const c = document.createElement("canvas"), x = c.getContext("2d"), A = 1080, B = 1350, T = "#16233b", D = '"Pixelify Sans","Courier New",monospace', N = '"Atkinson Hyperlegible",system-ui,sans-serif';
+  c.width = A; c.height = B;
+  const r = (col, a, b, w, hh) => { x.fillStyle = col; x.fillRect(a, b, w, hh); };
+  const t = (txt_, a, b, f, col, al) => { x.font = f; x.fillStyle = col || T; x.textAlign = al || "left"; x.fillText(txt_, a, b); };
+  const corta = (txt_, f, ancho) => { x.font = f; const out = []; let l = ""; for (const p of txt_.split(" ")) { if (x.measureText(l + " " + p).width > ancho && l) { out.push(l); l = p; } else l = l ? l + " " + p : p; } if (l) out.push(l); return out; };
+  r("#dfe7d8", 0, 0, A, B); for (let y = 54; y < B; y += 56) r("rgba(22,35,59,.06)", 0, y, A, 2);
+  r(T, 62, 62, 980, 1250); r("#f8faf3", 40, 40, 980, 1250); x.lineWidth = 8; x.strokeStyle = T; x.strokeRect(44, 44, 972, 1242);
+  t("Pyme", 84, 136, "700 68px " + D); const w0 = x.measureText("Pyme").width; t("Sim", 84 + w0, 136, "700 68px " + D, "#c23b22");
+  t((s.fin === "concurso" ? "hasta " + MESES[s.mes - 1] : "año completo").toUpperCase(), 996, 130, "500 30px " + D, "#55617a", "right");
+  const esc = document.createElement("canvas"); esc.width = 192; esc.height = 84; dibujar(esc.getContext("2d"), s, new Set(s.fin === "concurso" ? ["persiana"] : []), 0, false);
+  x.imageSmoothingEnabled = false; r(T, 78, 166, 924, 410); x.drawImage(esc, 84, 172, 912, 399);
+  t(EMPRESAS[s.clave].corto, 540, 214, "700 34px " + D, "#f8faf3", "center");
+  const lado = 68, x0 = 84; for (let i = 0; i < 12; i++) { const col = s.hist[i] ? { v: "#1f7a4d", a: "#f0b429", r: "#c23b22" }[s.hist[i].color] : "#f8faf3"; r(T, x0 + i * 77, 604, lado, 56); r(col, x0 + i * 77 + 5, 609, lado - 10, 46); t(MESES[i][0].toUpperCase(), x0 + i * 77 + lado / 2, 645, "500 30px " + D, s.hist[i] && s.hist[i].color !== "a" ? "#fff" : "#55617a", "center"); }
+  t("Arranqué en 100 y terminé en", 84, 728, "400 38px " + N, "#55617a");
+  const pts = puntaje(s).toLocaleString("es-AR"); t(pts, 78, 908, "700 " + (pts.length > 5 ? 170 : 210) + "px " + D, puntaje(s) < 100 ? "#c23b22" : T);
+  const [tit] = titulo(s); let y = 984; for (const l of corta(tit, "700 54px " + D, 912).slice(0, 2)) { t(l, 84, y, "700 54px " + D); y += 60; }
+  const pr = promesasCumplidas(s), lineas = []; if (pr.length) lineas.push("Promesas cumplidas: " + pr.filter(p => p.ok).length + " de " + pr.length + "."); lineas.push(banquina(s));
+  y += 2; for (const l of lineas.flatMap(l => corta(l, "400 32px " + N, 912)).slice(0, 3)) { t(l, 84, y, "400 32px " + N, "#55617a"); y += 42; }
+  let cx = 84; for (const k of Object.keys(GENTE)) { const fuera = k === "tito" && s.flags.sinTito; r(T, cx, 1150, 80, 80); const m = document.createElement("canvas"); m.width = m.height = 12; const mx = m.getContext("2d"); rostro((col, a, b, w, hh) => { mx.fillStyle = col; mx.fillRect(a, b, w, hh); }, k, fuera ? 20 : s.gente[k], fuera ? "#8a8f98" : GENTE[k].color); x.drawImage(m, cx + 4, 1154, 72, 72); cx += 92; }
+  t("Jugá la misma partida:", 996, 1176, "400 28px " + N, "#55617a", "right"); t(codigo(s), 996, 1226, "700 50px " + D, T, "right");
+  t("facuo.github.io/pymesim", 540, 1270, "500 26px " + D, "#55617a", "center");
+  return c;
+}
+let postalDe = "", postalUrl = "", avisoPostal = "";
+function tarjetaPostal(s) {
+  const clave = codigo(s) + "|" + puntaje(s) + "|" + s.mes, img = h("img", { class: "postal", alt: "Imagen con tu resultado: " + compartir(s).split("\n").slice(2, 3).join(" "), width: 1080, height: 1350 });
+  const pinta = () => { try { postalUrl = postal(s).toDataURL("image/png"); postalDe = clave; img.src = postalUrl; } catch (e) {} };
+  if (postalDe === clave && postalUrl) img.src = postalUrl; else { pinta(); if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('700 60px "Pixelify Sans"'), document.fonts.load('400 30px "Atkinson Hyperlegible"')]).then(pinta, () => {}); }
+  const mandar = () => postal(s).toBlob(b => { if (!b) return; const nombre = "pymesim-" + codigo(s) + ".png", f = new File([b], nombre, { type: "image/png" });
+    const baja = () => { const u = URL.createObjectURL(b), a = h("a", { href: u, download: nombre }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); avisoPostal = "Si no se bajó sola, mantené apretada la imagen y elegí guardarla."; pintar(); };
+    try { if (navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f], text: compartir(s) }).catch(e => { if (e && e.name !== "AbortError") baja(); }); else baja(); } catch (e) { baja(); } }, "image/png");
+  return [img, h("button", { class: "go", click: mandar }, "Compartir la imagen"), avisoPostal ? h("p", { class: "fine", role: "status" }, avisoPostal) : null];
 }
 function pintar() {
   if (!S || vista === "inicio") return app.replaceChildren(...pantallaInicio());
