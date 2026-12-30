@@ -30,7 +30,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .logo{font:700 26px/1 var(--display);letter-spacing:.01em}
 .logo span{color:var(--bad)}
-.mini{border:0;background:none;color:var(--soft);font-size:14px;text-decoration:underline;padding:6px}
+.mini{border:0;background:none;color:var(--soft);font-size:14px;text-decoration:underline;padding:6px;white-space:nowrap}
 .year{display:grid;grid-template-columns:repeat(12,1fr);gap:4px}
 .year i{height:22px;border:2px solid var(--ink);background:var(--sheet);font:500 11px/18px var(--display);text-align:center;font-style:normal;color:var(--soft)}
 .year i.v{background:var(--good);color:#fff}.year i.r{background:var(--bad);color:#fff}.year i.a{background:var(--sun)}
@@ -193,6 +193,7 @@ function act(f, calmo) {
   const a = S && { caja: S.caja - S.deuda, personas: S.personas, clientes: S.clientes, equipo: S.equipo, regla: S.regla, fase: S.fase, mes: S.mes };
   f();
   fx = a && S && !calmo ? { caja: S.fase === "resultado" || a.fase === "mes" && S.fase === "informe" ? S.caja - S.deuda - a.caja : 0, personas: S.personas - a.personas, clientes: S.clientes - a.clientes, equipo: S.equipo - a.equipo, regla: S.regla - a.regla, cierre: a.fase === "mes" && S.fase === "informe" } : null;
+  if (fx) { if (fx.cierre) efecto([60, 64, 67, 72]); else if (fx.caja >= 1000) efecto([76, 81]); else if (fx.caja <= -1000) efecto([64, 57]); else if (S.fase === "resultado") efecto([72]); }
   guardar(); pintar(); fx = null; if (!calmo) window.scrollTo(0, 0);
 }
 const NOMBRES = { cl: "Clientes", eq: "Equipo", re: "En regla" };
@@ -285,7 +286,7 @@ function medidor(nombre, v, d) { return h("div", { class: "m" + (v < 35 ? " low"
 function logo() { return h("div", { class: "logo" }, "Pyme", h("span", {}, "Sim")); }
 function cabecera(s) {
   return [
-    h("div", { class: "bar" }, logo(), h("button", { class: "mini", click: () => act(() => { S = null; vista = "inicio"; armado = { paso: 0, clave: null, origen: null, promesas: [], nombre: "" }; }) }, "Empezar de nuevo")),
+    h("div", { class: "bar" }, logo(), h("span", {}, botonMusica(), h("button", { class: "mini", click: () => act(() => { S = null; vista = "inicio"; armado = { paso: 0, clave: null, origen: null, promesas: [], nombre: "" }; }) }, "Empezar de nuevo"))),
     h("div", { class: "year", role: "img", "aria-label": "Mes " + Math.min(s.mes + 1, 12) + " de 12" }, MESES.map((m, i) => h("i", { class: (s.hist[i] ? s.hist[i].color : "") + (i === s.mes && s.fase !== "fin" ? " hoy" : "") }, m[0].toUpperCase()))),
     escena(s),
     h("div", { class: "hud" },
@@ -363,7 +364,7 @@ function pantallaInicio() {
     h("p", {}, "Se miden en diciembre. Cada una cumplida suma 6 puntos; cada una rota, resta 6."),
     h("div", { class: "pick" }, Object.entries(PROMESAS).map(([k, p]) => { const on = a.promesas.includes(k); return h("button", { "aria-pressed": on ? "true" : "false", disabled: !on && a.promesas.length >= 3, click: () => act(() => { on ? a.promesas.splice(a.promesas.indexOf(k), 1) : a.promesas.push(k); }, true) }, h("b", {}, (on ? "✓ " : "") + p.t), h("small", {}, p.que)); })),
     sig(a.promesas.length === 3, () => { S = nueva(a.clave, a.semilla ?? ((Math.random() * 2 ** 31) | 0), a.origen, a.promesas.slice(), "", a.ed || 2); vista = "juego"; tab = "problemas"; abierto = null; tuto = leer("pymesim.tuto", false) ? 0 : 1; }, "Abrir la persiana")];
-  return [h("div", { class: "bar" }, logo(), a.paso ? h("button", { class: "mini", click: () => act(() => { a.paso--; }) }, "Volver") : null), escena(null), h("div", { class: "card" }, cuerpo)];
+  return [h("div", { class: "bar" }, logo(), h("span", {}, botonMusica(), a.paso ? h("button", { class: "mini", click: () => act(() => { a.paso--; }) }, "Volver") : null)), escena(null), h("div", { class: "card" }, cuerpo)];
 }
 
 function hojaProblema(s, n) {
@@ -483,6 +484,40 @@ function tarjetaPostal(s) {
     try { if (navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f], text: compartir(s) }).catch(e => { if (e && e.name !== "AbortError") baja(); }); else baja(); } catch (e) { baja(); } }, "image/png");
   return [img, h("button", { class: "go", click: mandar }, "Compartir la imagen"), avisoPostal ? h("p", { class: "fine", role: "status" }, avisoPostal) : null];
 }
+// Music made by the page itself: two square voices and a bass, no files. It starts with the first tap and can be turned off.
+const SON = { ctx: null, on: leer("pymesim.musica", true), paso: 0, cuando: 0, reloj: null, gan: null };
+const NOTA = n => 440 * Math.pow(2, (n - 69) / 12);
+// Sixteen steps a bar, four bars. 0 is a rest. One tune for a normal month, one for a month in the red.
+const TEMAS = {
+  bien: { tempo: 132, mel: [72,0,76,0,79,0,76,72, 74,0,77,0,81,0,77,0, 76,0,79,0,84,0,79,76, 74,72,71,0,74,0,67,0, 72,0,76,0,79,0,81,79, 77,0,74,0,72,0,69,0, 71,0,74,0,77,0,74,71, 72,0,0,67,72,0,0,0],
+          bajo: [48,0,0,48,55,0,48,0, 53,0,0,53,60,0,53,0, 48,0,0,48,55,0,48,0, 55,0,0,55,50,0,43,0, 45,0,0,45,52,0,45,0, 53,0,0,53,48,0,53,0, 55,0,0,55,50,0,55,0, 48,0,0,43,48,0,0,0] },
+  mal: { tempo: 104, mel: [69,0,0,72,0,0,76,0, 74,0,72,0,71,0,0,0, 69,0,0,72,0,0,77,0, 76,0,0,0,74,0,72,0, 72,0,0,76,0,0,81,0, 79,0,77,0,76,0,0,0, 74,0,0,71,0,0,68,0, 69,0,0,0,0,0,0,0],
+         bajo: [45,0,0,0,52,0,0,0, 43,0,0,0,50,0,0,0, 41,0,0,0,48,0,0,0, 40,0,0,0,47,0,40,0, 45,0,0,0,52,0,0,0, 41,0,0,0,48,0,0,0, 40,0,0,0,47,0,0,0, 45,0,0,0,45,0,0,0] } };
+function tono(f, t, dur, tipo, vol) {
+  const c = SON.ctx, o = c.createOscillator(), g = c.createGain(); o.type = tipo; o.frequency.setValueAtTime(f, t);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(SON.gan); o.start(t); o.stop(t + dur + 0.02);
+}
+function tema() { return S && vista === "juego" && S.fase !== "fin" && (S.deuda > 0 || clima(S).size) ? TEMAS.mal : TEMAS.bien; }
+function compas() {
+  const c = SON.ctx; if (!c || !SON.on) return;
+  while (SON.cuando < c.currentTime + 0.25) { const T = tema(), d = 60 / T.tempo / 4, i = SON.paso % T.mel.length;
+    if (T.mel[i]) tono(NOTA(T.mel[i]), SON.cuando, d * 1.8, "square", 0.05);
+    if (T.bajo[i]) tono(NOTA(T.bajo[i]), SON.cuando, d * 2.6, "triangle", 0.11);
+    if (i % 4 === 2) tono(4200, SON.cuando, 0.03, "square", 0.008);
+    SON.cuando += d; SON.paso++; }
+}
+function sonar() {
+  if (!SON.on) return;
+  try { if (!SON.ctx) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; SON.ctx = new A(); SON.gan = SON.ctx.createGain(); SON.gan.gain.value = 0.6; SON.gan.connect(SON.ctx.destination); }
+    if (SON.ctx.state === "suspended") SON.ctx.resume();
+    if (!SON.reloj) { SON.cuando = SON.ctx.currentTime + 0.08; SON.reloj = setInterval(compas, 60); } } catch (e) {}
+}
+function callar() { if (SON.reloj) { clearInterval(SON.reloj); SON.reloj = null; } if (SON.ctx && SON.ctx.state === "running") SON.ctx.suspend(); }
+function efecto(notas) { if (!SON.on || !SON.ctx) return; const t = SON.ctx.currentTime + 0.02; notas.forEach((n, i) => tono(NOTA(n), t + i * 0.08, 0.14, "square", 0.07)); }
+function botonMusica() { return h("button", { class: "mini", "aria-pressed": SON.on ? "true" : "false", click: () => { SON.on = !SON.on; escribir("pymesim.musica", SON.on); SON.on ? sonar() : callar(); pintar(); } }, "Música: " + (SON.on ? "sí" : "no")); }
+document.addEventListener("pointerdown", sonar, true); document.addEventListener("keydown", sonar, true);
+document.addEventListener("visibilitychange", () => { document.hidden ? callar() : SON.on && SON.ctx && sonar(); });
 function pintar() {
   if (!S || vista === "inicio") return app.replaceChildren(...pantallaInicio());
   app.replaceChildren(...[...cabecera(S), S.fase === "fin" ? pantallaFin(S) : S.fase === "informe" ? pantallaInforme(S) : pantallaMes(S)].flat().filter(Boolean));
