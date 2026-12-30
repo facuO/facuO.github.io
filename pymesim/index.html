@@ -52,6 +52,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .card{background:var(--sheet);border:3px solid var(--ink);box-shadow:6px 6px 0 var(--ink);padding:16px;display:flex;flex-direction:column;gap:10px;animation:in .18s ease-out}
 @keyframes in{from{transform:translateY(6px)}to{transform:none}}
 @media (prefers-reduced-motion:reduce){.card{animation:none}}
+.voz{font-style:italic;color:var(--soft);border-left:3px solid var(--soft);padding-left:10px;margin:8px 0}
 .de{font:500 13px/1 var(--display);text-transform:uppercase;letter-spacing:.08em;color:var(--soft);display:flex;justify-content:space-between}
 h1,h2{font:700 24px/1.15 var(--display);margin:0;text-wrap:balance}
 p{margin:0}
@@ -239,10 +240,10 @@ function pantallaInicio() {
   let cuerpo;
   if (a.paso === 0) cuerpo = [h("h1", {}, "Sos dueño de una pyme argentina. Llegá a diciembre."),
     h("p", {}, "Doce meses. Cada mes te caen problemas de los que pasan de verdad y tenés veinte días hábiles, que no alcanzan para todo. Lo que no atendés se arrastra y vuelve peor. Seis personas te acompañan todo el año y se acuerdan de lo que les contestaste."),
-    h("div", { class: "pick" }, Object.entries(EMPRESAS).map(([k, e]) => h("button", { click: () => act(() => { a.clave = k; a.semilla = undefined; a.paso = 1; }) }, h("span", { class: "stars" }, e.rubro.toUpperCase() + " · " + e.dificil), h("b", {}, e.nombre), h("small", {}, e.about)))),
+    h("div", { class: "pick" }, Object.entries(EMPRESAS).map(([k, e]) => h("button", { click: () => act(() => { a.clave = k; a.semilla = undefined; a.ed = 2; a.paso = 1; }) }, h("span", { class: "stars" }, e.rubro.toUpperCase() + " · " + e.dificil), h("b", {}, e.nombre), h("small", {}, e.about)))),
     h("div", { class: "amigo" }, h("b", {}, "¿Te pasaron un código?"), h("p", { class: "fine" }, "Jugás la misma empresa con los mismos problemas, en el mismo orden, y comparan."),
-      h("div", { class: "fila2" }, h("input", { type: "text", placeholder: "T-1A2B3C", "aria-label": "Código de partida", value: codigoEscrito, autocapitalize: "characters", input: e => { codigoEscrito = e.target.value; } }),
-        h("button", { class: "go", click: () => act(() => { const c = deCodigo(codigoEscrito); if (!c) { avisoCodigo = "Ese código no es válido. Tiene una letra, un guion y hasta siete letras o números."; return; } avisoCodigo = ""; a.clave = c.clave; a.semilla = c.semilla; a.paso = 1; }, true) }, "Jugar")),
+      h("div", { class: "fila2" }, h("input", { type: "text", placeholder: "T2-1A2B3C", "aria-label": "Código de partida", value: codigoEscrito, autocapitalize: "characters", input: e => { codigoEscrito = e.target.value; } }),
+        h("button", { class: "go", click: () => act(() => { const c = deCodigo(codigoEscrito); if (!c) { avisoCodigo = "Ese código no es válido. Tiene una letra, un guion y hasta siete letras o números."; return; } avisoCodigo = ""; a.clave = c.clave; a.semilla = c.semilla; a.ed = c.ed; a.paso = 1; }, true) }, "Jugar")),
       avisoCodigo ? h("p", { class: "fine neg", role: "alert" }, avisoCodigo) : null),
     h("button", { class: "mini", click: () => act(() => { verLogros = !verLogros; }, true) }, (verLogros ? "Ocultar" : "Ver") + " logros (" + leer("pymesim.logros", []).length + " de " + Object.keys(LOGROS).length + ")"),
     verLogros ? listaLogros(leer("pymesim.logros", []), []) : null,
@@ -252,7 +253,7 @@ function pantallaInicio() {
   else cuerpo = [h("div", { class: "de" }, h("span", {}, "Paso 3 de 3"), h("span", {}, a.promesas.length + " de 3")), h("h2", {}, "Elegí tres promesas para este año"),
     h("p", {}, "Se miden en diciembre. Cada una cumplida suma 6 puntos; cada una rota, resta 6."),
     h("div", { class: "pick" }, Object.entries(PROMESAS).map(([k, p]) => { const on = a.promesas.includes(k); return h("button", { "aria-pressed": on ? "true" : "false", disabled: !on && a.promesas.length >= 3, click: () => act(() => { on ? a.promesas.splice(a.promesas.indexOf(k), 1) : a.promesas.push(k); }, true) }, h("b", {}, (on ? "✓ " : "") + p.t), h("small", {}, p.que)); })),
-    sig(a.promesas.length === 3, () => { S = nueva(a.clave, a.semilla ?? ((Math.random() * 2 ** 31) | 0), a.origen, a.promesas.slice()); vista = "juego"; tab = "problemas"; abierto = null; tuto = leer("pymesim.tuto", false) ? 0 : 1; }, "Abrir la persiana")];
+    sig(a.promesas.length === 3, () => { S = nueva(a.clave, a.semilla ?? ((Math.random() * 2 ** 31) | 0), a.origen, a.promesas.slice(), "", a.ed || 2); vista = "juego"; tab = "problemas"; abierto = null; tuto = leer("pymesim.tuto", false) ? 0 : 1; }, "Abrir la persiana")];
   return [h("div", { class: "bar" }, logo(), a.paso ? h("button", { class: "mini", click: () => act(() => { a.paso--; }) }, "Volver") : null), escena(null), h("div", { class: "card" }, cuerpo)];
 }
 
@@ -260,7 +261,7 @@ function hojaProblema(s, n) {
   const it = s.bandeja[n], c = CARTAS[it.id], g = GENTE[c.quien], queda = (c.plazo || 0) - it.edad;
   return h("div", { class: "card" },
     h("div", { class: "de" }, h("span", {}, g.nombre + " · " + g.rol), h("span", { style: queda <= 0 ? "color:var(--bad)" : null }, queda <= 0 ? "vence este mes" : "aguanta " + queda + (queda === 1 ? " mes" : " meses"))),
-    h("h2", {}, txt(c.titulo, s)), h("p", {}, txt(c.texto, s)),
+    h("h2", {}, txt(c.titulo, s)), voz(s, it) ? h("p", { class: "voz", style: "border-color:" + g.color }, "«" + voz(s, it) + "»") : null, h("p", {}, txt(c.texto, s)),
     h("div", { class: "ops" }, c.op.map((o, i) => { const ok = alcanza(s, o), sinDias = (o.d || 0) > s.dias;
       return h("button", { class: "op", disabled: !ok, click: () => act(() => { decidir(s, n, i); abierto = null; }) }, h("div", { class: "fila" }, h("span", {}, o.t), !ok ? h("span", { class: "c" }, sinDias ? "no te dan los días" : "no te alcanza") : null), etiquetas(s, o)); }),
       h("button", { class: "op sec", disabled: !puedeDelegar(s), click: () => act(() => { delegar(s, n); abierto = null; }) }, h("div", { class: "fila" }, h("span", {}, "Delegar en Tito"), h("span", { class: "c gratis" }, s.flags.sinTito ? "Tito se fue" : s.delegadas >= 2 ? "ya tiene dos encima" : "0 días")), h("div", { class: "tags" }, h("span", { class: "tag dia" }, "Decide él, a su manera"))),
@@ -302,7 +303,7 @@ function tarjetaTuto() {
     h("b", {}, t), h("p", {}, x), h("button", { class: "go", click: () => act(() => { fin ? cerrar() : tuto++; }, true) }, fin ? "A trabajar" : "Siguiente"));
 }
 function pantallaMes(s) {
-  if (s.fase === "resultado") return [h("div", { class: "card" }, h("div", { class: "de" }, h("span", {}, s.ultimo.titulo)), h("p", {}, s.ultimo.texto), chips(s.ultimo.d), h("button", { class: "go", click: () => act(() => seguir(s)) }, "Seguir"))];
+  if (s.fase === "resultado") return [h("div", { class: "card" }, h("div", { class: "de" }, h("span", {}, s.ultimo.titulo)), h("p", {}, s.ultimo.texto), s.ultimo.dice ? h("p", { class: "voz" }, s.ultimo.dice) : null, chips(s.ultimo.d), h("button", { class: "go", click: () => act(() => seguir(s)) }, "Seguir"))];
   const pest = [["problemas", "Problemas", s.bandeja.length], ["hacer", "Hacer"], ["plan", "Plan"], ["gente", "Gente"]];
   const urg = s.bandeja.filter(it => (CARTAS[it.id].plazo || 0) - it.edad <= 0).length;
   return [tuto ? tarjetaTuto() : null, h("div", { class: "tabs", role: "tablist" }, pest.map(([k, t, n]) => h("button", { role: "tab", "aria-selected": tab === k ? "true" : "false", click: () => act(() => { tab = k; abierto = null; }, true) }, t, n ? h("sup", {}, " " + n) : null))),
@@ -317,6 +318,7 @@ function pantallaInforme(s) {
     h("p", {}, "La empresa vale ", h("b", {}, r.indice.toLocaleString("es-AR")), ", ", h("span", { class: r.d >= 0 ? "pos" : "neg" }, (r.d >= 0 ? "+" : "−") + Math.abs(r.d).toLocaleString("es-AR", { maximumFractionDigits: 1 })), " contra el mes pasado."), chips(d),
     h("table", {}, h("tbody", {}, fila("Vendiste", r.ventas), fila(s.fabrica ? "Insumos de lo vendido" : "Mercadería vendida", -r.cmv), fila("Sueldos", -r.sueldos), fila("Alquiler y otros gastos", -r.gastos), fila("Impuestos", -r.impuestos),
       r.interes > 1000 ? fila("Intereses", -r.interes) : null, Math.abs(r.otros) > 50000 ? fila(r.otros < 0 ? "Pérdidas que no pasan por caja" : "Ganancias por tenencia", r.otros) : null, fila(r.resultado >= 0 ? "Ganaste" : "Perdiste", r.resultado, "tot"))),
+    (r.pasillo || []).length ? [h("b", {}, "Lo que se dice"), h("ul", {}, r.pasillo.map(x => h("li", {}, GENTE[x.quien].nombre + ": " + x.dice)))] : null,
     r.notas.length ? [h("b", {}, "Lo que pasó"), h("ul", {}, r.notas.map(n => h("li", {}, n)))] : null,
     r.seviene.length && !s.fin ? [h("b", {}, "Lo que se viene"), h("ul", {}, r.seviene.map(n => h("li", {}, n)))] : null,
     h("button", { class: "go", click: () => act(() => seguir(s)) }, s.fin ? "Ver cómo terminó el año" : "Empezar " + MESES[s.mes]));
