@@ -287,6 +287,9 @@ function tabPlan(s) {
 function tabGente(s) {
   return h("div", { class: "list" }, Object.entries(GENTE).map(([k, g]) => { const v = s.gente[k], fuera = k === "tito" && s.flags.sinTito;
     return h("div", { class: "item" }, cara(k), h("span", { class: "tx" }, h("b", {}, g.nombre), h("small", {}, g.rol + ". " + (fuera ? "Se fue a la competencia." : g.que)), fuera ? null : h("div", { class: "rel" + (v < 35 ? " low" : ""), role: "img", "aria-label": "Relación: " + v + " de 100" }, h("u", { style: "width:" + v + "%" })))); }),
+    (s.veces || 0) ? h("div", { class: "card" }, h("div", { class: "de" }, h("span", { style: "color:var(--bad)" }, "Por la banquina")), h("p", {}, banquina(s).replace(": −10.", ".")),
+      enGris(s).map(t => h("div", { class: "prom" }, h("i", { class: "neg" }, "!"), h("span", {}, t))),
+      h("p", { class: "fine" }, costumbre(s) ? "Tres sin corregir ya es la forma de trabajar de la empresa: los papeles se gastan todos los meses, Marta se aleja y resta 10 al final. Se endereza en «Hacer»." : (s.torcido || 0) ? "Una vez es un mal mes. Tres sin corregir es costumbre. Se endereza en «Hacer»." : "Está corregido.")) : null,
     s.promesas.length ? h("div", { class: "card" }, h("div", { class: "de" }, h("span", {}, "Lo que prometiste")), promesasCumplidas(s).map(p => h("div", { class: "prom" }, h("i", { class: p.ok ? "pos" : "neg" }, p.ok ? "VA" : "ROTA"), h("span", {}, p.t)))) : null);
 }
 function listaLogros(tengo, nuevos, solo) {
@@ -324,13 +327,14 @@ function pantallaFin(s) {
   const recien = s.logrosGuardados || [], todos = leer("pymesim.logros", []);
   return h("div", { class: "card" }, h("div", { class: "de" }, h("span", {}, s.nombre + " · " + (s.fin === "concurso" ? "hasta " + MESES[s.mes - 1] : "año completo"))), h("h1", {}, t), h("div", { class: "score" }, puntaje(s).toLocaleString("es-AR")), h("p", {}, sub),
     pr.map(p => h("div", { class: "prom" }, h("i", { class: p.ok ? "pos" : "neg" }, p.ok ? "+6" : "−6"), h("span", {}, p.t + (p.ok ? ": cumplida" : ": rota")))),
+    h("div", { class: "prom" }, h("i", { class: costumbre(s) ? "neg" : "pos" }, costumbre(s) ? "−10" : (s.veces || 0) ? "·" : "✓"), h("span", {}, banquina(s).replace(": −10.", "."))),
     h("b", {}, "Logros de esta partida: " + gane.length + (recien.length ? " (" + recien.length + (recien.length === 1 ? " nuevo)" : " nuevos)") : "")), gane.length ? listaLogros(gane, recien, true) : h("p", { class: "fine" }, "Ninguno esta vez. Llevás " + todos.length + " de " + Object.keys(LOGROS).length + " en total."),
     h("div", { class: "share", id: "texto" }, texto),
     h("button", { class: "go", click: () => { const ok = () => { copiado = "Copiado. Pegalo donde quieras."; pintar(); }, no = () => { copiado = "manual"; pintar(); };
       try { navigator.clipboard.writeText(texto).then(ok, no); } catch (e) { no(); } } }, "Copiar mi resultado"),
     copiado === "manual" ? h("textarea", { rows: 6, readonly: true, "aria-label": "Resultado para copiar" }, texto) : copiado ? h("p", { class: "fine", role: "status" }, copiado) : null,
     h("button", { class: "item", click: () => act(() => { S = null; vista = "inicio"; copiado = ""; armado = { paso: 0, clave: null, origen: null, promesas: [], nombre: "" }; }) }, h("span", { class: "tx" }, h("b", {}, "Jugar otra vez"))),
-    h("p", { class: "fine" }, "El número es cuánto vale la empresa al final, descontada la inflación (caja, mercadería y lo que te deben, menos lo que debés), más o menos 6 por cada promesa."));
+    h("p", { class: "fine" }, "El número es cuánto vale la empresa al final, descontada la inflación (caja, mercadería y lo que te deben, menos lo que debés), más o menos 6 por cada promesa, y menos 10 si ir por la banquina se te hizo costumbre."));
 }
 function pintar() {
   if (!S || vista === "inicio") return app.replaceChildren(...pantallaInicio());

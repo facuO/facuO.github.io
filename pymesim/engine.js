@@ -179,13 +179,13 @@ const CARTAS = {
     vence: 1 },
   negro: { quien: "sergio", lugar: "deposito", plazo: 0, buena: 1, titulo: "«Sin factura te lo dejo 15% menos»", texto: () => "Sergio baja la voz: la mercadería de todo el mes, sin factura. «Lo hacen todos».",
     op: [
-      { t: "Aceptar", d: 0, tags: "re-- sergio+ marta-- !Riesgo_de_inspección", f: s => { durante(s, 1, { costoCompra: 0.85 }); mover(s, "regla", -16); rel(s, "sergio", 5); rel(s, "marta", -10); s.flags.negro = 1; if (rand(s) < 0.4) luego(s, 2, { carta: "inspeccionNegro" }); return "Este mes comprás barato. Mejor que no venga nadie a mirar."; } },
+      { t: "Aceptar", d: 0, tags: "re-- sergio+ marta-- !Riesgo_de_inspección", f: s => { torcer(s); durante(s, 1, { costoCompra: 0.85 }); mover(s, "regla", -16); rel(s, "sergio", 5); rel(s, "marta", -10); s.flags.negro = 1; if (rand(s) < 0.4) luego(s, 2, { carta: "inspeccionNegro" }); return "Este mes comprás barato. Mejor que no venga nadie a mirar."; } },
       { t: "No, todo con factura", d: 0, tags: "re+ marta+", f: s => { mover(s, "regla", 3); rel(s, "marta", 3); return "Seguís en blanco."; } } ],
     vence: 1 },
   inspeccionNegro: { quien: "marta", lugar: "deposito", plazo: 0, buena: 0, vuelve: 1, titulo: "Inspección en el galpón", texto: s => "Dos inspectores cuentan mercadería y piden las facturas de compra. Hay pallets que no las tienen. Uno deja caer que «esto se puede conversar».",
     op: [
       { t: "Pagar la multa", d: 2, c: s => W(s) * 0.5, tags: "re+", f: s => { pagar(s, W(s) * 0.5); mover(s, "regla", 6); return "Multa pagada y acta firmada."; } },
-      { t: "«Conversarlo»", d: 1, c: s => W(s) * 0.15, tags: "re--- marta--- !Riesgo_de_denuncia", f: s => { pagar(s, W(s) * 0.15); mover(s, "regla", -20); rel(s, "marta", -25); if (rand(s) < 0.4) luego(s, 3, { caja: -W(s) * 1.2, msg: "La «conversación» con el inspector terminó en una denuncia. Multa grande y abogados." }); return "Se fueron. Marta te dejó de hablar una semana."; } } ],
+      { t: "«Conversarlo»", d: 1, c: s => W(s) * 0.15, tags: "re--- marta--- !Riesgo_de_denuncia", f: s => { torcer(s); pagar(s, W(s) * 0.15); mover(s, "regla", -20); rel(s, "marta", -25); if (rand(s) < 0.4) luego(s, 3, { caja: -W(s) * 1.2, msg: "La «conversación» con el inspector terminó en una denuncia. Multa grande y abogados." }); return "Se fueron. Marta te dejó de hablar una semana."; } } ],
     vence: 0 },
   comision: { quien: "tito", lugar: "calle", plazo: 1, buena: 0, titulo: "Tu mejor vendedora quiere comisión", texto: () => "Dice que trae la mitad de las ventas y cobra lo mismo que todos. Tito opina que tiene razón.",
     op: [
@@ -310,6 +310,59 @@ const CARTAS = {
       { t: "Llevar el disco a recuperar y esperar", d: 4, c: s => W(s) * 0.06, tags: "", f: s => { pagar(s, W(s) * 0.06); durante(s, 1, { cap: 0.93 }); return "Cuatro días facturando a mano. Recuperaron casi todo."; } },
       { t: "Rehacer todo con Marta, de memoria y con papeles", d: 8, tags: "marta- re-", f: s => { rel(s, "marta", -5); mover(s, "regla", -3); s.aCobrar *= 0.98; return "Ocho días entre remitos y resúmenes del banco. Quedó casi bien."; } } ],
     vence: s => { s.aCobrar *= 0.92; mover(s, "regla", -8); durante(s, 1, { cap: 0.9 }); return "Nadie resolvió lo de la computadora quemada. Se facturó tarde y hay cuentas que no se pudieron reclamar."; } },
+  // ---- the grey zone. None of these is in the deck: each one turns up only when the company is squeezed.
+  medioBlanco: { quien: "marta", lugar: "oficina", plazo: 0, buena: 1, gris: 1, titulo: "No llegás con los sueldos en blanco", texto: s => "Entre sueldos y cargas se van " + plata(W(s)) + " por mes y el descubierto no da más. Marta baja la voz: «Muchos pasan una parte del sueldo por afuera y pagan menos cargas. No te lo recomiendo. Te lo cuento porque lo vas a escuchar igual.»",
+    op: [
+      { t: "Pasar un tercio de cada sueldo por afuera", d: 1, tags: "re-- walter- marta- !Riesgo_de_inspección", f: s => { torcer(s); s.sueldo *= 0.93; s.flags.negroSueldo = 1; s.flags.negro = 1; mover(s, "regla", -12); rel(s, "walter", -6); rel(s, "marta", -6); return "Desde este mes un tercio va en sobre. Pagás menos cargas. La gente cobra lo mismo en mano y aporta menos para jubilarse. Lo saben."; } },
+      { t: "Todo en blanco, y pedirle aire a Paula", d: 2, si: s => s.deuda < limite(s) * 0.85, tags: "paula-", f: s => { rel(s, "paula", -4); return "Seguís en blanco. Paula te estiró el descubierto unos días más, sin ganas."; } },
+      { t: "Hablar con la gente: este mes se cobra en dos veces", d: 2, tags: "eq-- walter-", f: s => { s.flags.sueldoTarde = 1; mover(s, "equipo", -8); rel(s, "walter", -6); const x = W(s) * 0.4; s.caja += x; s.gastoMes -= x; luego(s, 1, { caja: -x, debe: x, msg: "Pagaste la segunda parte de los sueldos del mes pasado." }); return "Diste la cara en el galpón. Lo entendieron. No les gustó."; } } ],
+    vence: 2 },
+  monotributo: { quien: "tito", lugar: "galpon", plazo: 1, buena: 1, gris: 1, titulo: "Falta una persona y no da el número", texto: () => "No dan abasto y no te alcanza para otro sueldo con cargas. Tito tiene un conocido que empieza mañana si le dejás facturarte como monotributista. Horario fijo, tus órdenes, tu galpón: es un empleado.",
+    op: [
+      { t: "Tomarlo como monotributista", d: 1, tags: "re-- !Riesgo_de_juicio", f: s => { torcer(s); s.sueldo *= (s.personas + 0.7) / (s.personas + 1); s.personas += 1; s.monos = (s.monos || 0) + 1; s.flags.negro = 1; mover(s, "regla", -8); return "Empezó el lunes. Te sale un 30% menos que un empleado. El día que se vaya enojado, te va a salir bastante más."; } },
+      { t: "Tomarlo en blanco, como corresponde", d: 3, c: s => s.sueldo * 0.5, tags: "", f: s => { pagar(s, s.sueldo * 0.5); s.personas += 1; return "Alta temprana, ART, obra social. Un sueldo entero más todos los meses."; } },
+      { t: "No tomar a nadie y pedir horas extra", d: 1, tags: "eq--", f: s => { mover(s, "equipo", -6); durante(s, 2, { cap: 1.07 }); return "Dos meses estirando al equipo que tenés. Entregan un poco más y se nota en las caras."; } } ],
+    vence: 2 },
+  cobroNegro: { quien: "ernesto", lugar: "calle", plazo: 0, buena: 1, gris: 1, titulo: "«Te pago hoy, en efectivo, sin factura»", texto: s => "Don Ernesto se enteró de que andás justo. Te debe " + plata(s.aCobrar * 0.3) + ". «Te lo traigo hoy en billetes si me hacés 10% y lo de este mes no me lo facturás.»",
+    op: [
+      { t: "Aceptar", d: 0, tags: "ernesto+ re-- !Riesgo_de_inspección", f: s => { torcer(s); const x = s.aCobrar * 0.3; s.aCobrar -= x; s.caja += x * 0.9 + s.D * s.precio * 0.02; s.flags.negro = 1; mover(s, "regla", -10); rel(s, "ernesto", 3); return "Billetes arriba del escritorio. Este mes pagás menos impuestos de los que corresponden, y hay una venta que no existe."; } },
+      { t: "Con factura, y que pague cuando pueda", d: 0, tags: "ernesto-", f: s => { rel(s, "ernesto", -2); return "«Como quieras», dijo. Sigue debiendo."; } },
+      { t: "Ofrecerle 5% por pagar ya, con factura", d: 2, tags: "", f: s => { if (rand(s) < 0.5) { const x = s.aCobrar * 0.3; s.aCobrar -= x; s.caja += x * 0.95; return "Lo pensó y aceptó. Cobraste hoy, con todos los papeles."; } return "No quiso: en blanco no le cierra. Sigue debiendo."; } } ],
+    vence: 1 },
+  inspeccionTrabajo: { quien: "marta", lugar: "galpon", plazo: 0, buena: 0, vuelve: 1, titulo: "Inspección del Ministerio de Trabajo", texto: () => "Dos inspectores piden el libro de sueldos y hablan con la gente, uno por uno, lejos tuyo.",
+    op: [
+      { t: "Regularizar a todos y pagar la multa", d: 3, c: s => W(s) * 0.5, tags: "re++ marta+ walter+", f: s => { pagar(s, W(s) * 0.5); blanquear(s); mover(s, "regla", 12); rel(s, "marta", 5); rel(s, "walter", 5); return "Multa pagada y todos en blanco. Los sueldos vuelven a costar lo que cuestan."; } },
+      { t: "Discutir el acta con el abogado", d: 5, c: s => W(s) * 0.08, tags: "!Riesgo_de_multa_mayor", f: s => { pagar(s, W(s) * 0.08); if (rand(s) < 0.35) return "El acta tenía errores y se cayó. Seguís como estabas, con el Ministerio mirándote."; luego(s, 3, { caja: -W(s) * 0.9, debe: W(s) * 0.5, msg: "Quedó firme la multa del Ministerio de Trabajo, con recargos." }); return "El abogado ganó tiempo. La multa va a llegar igual, más grande."; } } ],
+    vence: s => { const x = W(s) * 0.8; blanquear(s); s.caja -= x; s.gastoMes += x; mover(s, "regla", -6); return "Nadie atendió a los inspectores. Multa completa y regularización de oficio."; } },
+  juicioMono: { quien: "marta", lugar: "oficina", plazo: 1, buena: 0, vuelve: 1, titulo: "El monotributista se fue y mandó carta documento", texto: s => "Reclama que era empleado: aguinaldos, vacaciones, aportes y las multas de la ley. Su abogado arregla por " + plata(s.sueldo * 5) + ".",
+    op: [
+      { t: "Arreglar ahora", d: 2, c: s => s.sueldo * 5, tags: "", f: s => { pagar(s, s.sueldo * 5); return "Firmaron. Lo que te ahorraste en cargas lo pagaste junto, y algo más."; } },
+      { t: "Ir a juicio", d: 4, tags: "!Riesgo_de_sentencia", f: s => { if (rand(s) < 0.25) luego(s, 5, { msg: "Ganaste el juicio del monotributista. Es raro, pero pasa." }); else luego(s, 4, { caja: -s.sueldo * 10, debe: s.sueldo * 5, msg: "Perdiste el juicio del monotributista: relación de dependencia probada, con multas y costas." }); return "Tenía horario, jefe y uniforme. Tu abogado no es optimista."; } } ],
+    vence: s => { luego(s, 3, { caja: -s.sueldo * 11, debe: s.sueldo * 5, msg: "El reclamo del monotributista salió en rebeldía: pagás todo." }); return "La carta documento del monotributista venció sin respuesta."; } },
+  corteLuz: { quien: "tito", lugar: "calle", plazo: 0, buena: 0, gris: 1, titulo: "Vinieron a cortarte la luz", texto: s => "Hay dos facturas atrasadas: " + plata(W(s) * 0.12) + ". La cuadrilla ya tiene la escalera apoyada. El que anota dice, sin mirarte: «Con " + plata(W(s) * 0.02) + " yo paso de nuevo en un mes.»",
+    op: [
+      { t: "Pagar las dos facturas ahora", d: 1, c: s => W(s) * 0.12, tags: "", f: s => { pagar(s, W(s) * 0.12); return "Transferiste delante de ellos. Guardaron la escalera."; } },
+      { t: "Darle lo que pide y ganar un mes", d: 0, c: s => W(s) * 0.02, tags: "re- !Vuelve_en_un_mes", f: s => { torcer(s); pagar(s, W(s) * 0.02); mover(s, "regla", -4); luego(s, 1, { caja: -W(s) * 0.14, debe: W(s) * 0.12, msg: "Pasó el mes: hubo que pagar la luz atrasada igual, con recargo." }); return "Se fueron. La deuda sigue ahí, y ahora también le debés un favor a alguien que no conocés."; } },
+      { t: "Que corten: alquilar un generador", d: 2, c: s => W(s) * 0.05, tags: "eq-", f: s => { pagar(s, W(s) * 0.05); durante(s, 1, { cap: 0.8 }); mover(s, "equipo", -3); luego(s, 1, { caja: -W(s) * 0.15, debe: W(s) * 0.12, msg: "Pagaste la luz atrasada y la reconexión." }); return "Un mes a generador, con ruido, nafta y la mitad de las luces."; } } ],
+    vence: 2 },
+  muni: { quien: "marta", lugar: "calle", plazo: 0, buena: 0, gris: 1, titulo: "Cayó un inspector de la municipalidad", texto: s => "El entrepiso no tiene final de obra y la habilitación está vencida. Corresponde clausura preventiva. Cierra la carpeta y dice: «Esto se puede arreglar hoy, entre nosotros, por " + plata(W(s) * 0.06) + ".»",
+    op: [
+      { t: "Bancarte la clausura y hacer el trámite", d: 6, c: s => W(s) * 0.1, tags: "re++ marta+", f: s => { pagar(s, W(s) * 0.1); durante(s, 1, { cap: 0.7 }); mover(s, "regla", 10); rel(s, "marta", 5); return "Diez días con la faja en el portón. Planos, arquitecto y sellado. No vuelven más por eso."; } },
+      { t: "Arreglarlo «entre nosotros»", d: 0, c: s => W(s) * 0.06, tags: "re-- marta-- !Puede_volver", f: s => { torcer(s); pagar(s, W(s) * 0.06); mover(s, "regla", -8); rel(s, "marta", -10); if (rand(s) < 0.5) luego(s, 3, { carta: "muniVuelve" }); return "Se fue sin labrar el acta. El entrepiso sigue igual de flojo de papeles."; } },
+      { t: "Pedir plazo con un gestor", d: 3, c: s => W(s) * 0.04, tags: "", f: s => { pagar(s, W(s) * 0.04); if (rand(s) < 0.55) { mover(s, "regla", 4); luego(s, 4, { caja: -W(s) * 0.08, msg: "Venció el plazo de la municipalidad: pagaste el final de obra." }); return "El gestor consiguió 90 días para presentar los planos."; } durante(s, 1, { cap: 0.7 }); return "No hubo plazo. Clausura de diez días igual."; } } ],
+    vence: s => { durante(s, 1, { cap: 0.6 }); mover(s, "regla", -6); return "Nadie atendió al inspector municipal. Clausuró, y levantar la faja tardó más de lo normal."; } },
+  muniVuelve: { quien: "marta", lugar: "calle", plazo: 0, buena: 1, vuelve: 1, gris: 1, titulo: "Volvió la municipalidad, con otro inspector", texto: s => "Este sabe lo del anterior, y sabe que pagaste. Ahora son " + plata(W(s) * 0.1) + ".",
+    op: [
+      { t: "Pagar de nuevo", d: 0, c: s => W(s) * 0.1, tags: "re-- marta-- !Va_a_volver", f: s => { torcer(s); pagar(s, W(s) * 0.1); mover(s, "regla", -8); rel(s, "marta", -10); luego(s, 3, { carta: "muniVuelve" }); return "Pagaste. Ya sos un cliente fijo."; } },
+      { t: "Cortarla: regularizar el entrepiso ahora", d: 6, c: s => W(s) * 0.15, tags: "re++ marta++", f: s => { pagar(s, W(s) * 0.15); durante(s, 1, { cap: 0.7 }); mover(s, "regla", 12); rel(s, "marta", 8); s.torcido = Math.max(0, (s.torcido || 0) - 1); return "Clausura, planos y sellado. Salió más caro que la primera vez, y se terminó."; } },
+      { t: "Denunciarlo", d: 5, tags: "re+ marta+ !Riesgo_de_represalia", f: s => { mover(s, "regla", 6); rel(s, "marta", 6); if (rand(s) < 0.5) { durante(s, 1, { cap: 0.6 }); return "Hiciste la denuncia. A la semana tenías clausura por «riesgo estructural»."; } return "Hiciste la denuncia. Lo trasladaron. Nadie más vino."; } } ],
+    vence: 0 },
+  reetiquetar: { quien: "tito", lugar: "deposito", plazo: 0, buena: 1, gris: 1, titulo: "Hay mercadería que vence en quince días", texto: s => "Compraste de más y no salió. Es un décimo del stock, " + plata(s.stock * 0.1 * s.costo) + " al costo. Tito lo dice despacio: «Etiqueta nueva y sale. Nadie se da cuenta.»",
+    op: [
+      { t: "Reetiquetar y vender como si nada", d: 1, tags: "!Riesgo_con_los_clientes", f: s => { torcer(s); s.flags.negro = 1; mover(s, "regla", -6); if (rand(s) < 0.4) { mover(s, "clientes", -12); rel(s, "ernesto", -15); mover(s, "regla", -8); return "Un cliente lo notó y lo subió al grupo de comerciantes, con foto."; } return "Salió toda. Esta vez nadie miró la fecha."; } },
+      { t: "Liquidarla al costo, avisando que vence", d: 2, tags: "cl+", f: s => { const u = s.stock * 0.1; s.stock -= u; s.caja += u * s.costo * 0.9; s.ventaExtra += u * s.costo * 0.9; mover(s, "clientes", 2); return "Salió casi toda, sin ganancia. Los clientes agradecen que avises."; } },
+      { t: "Donarla y darla de baja", d: 1, tags: "eq+", f: s => { s.stock *= 0.9; mover(s, "equipo", 3); return "Fue al comedor del barrio. Una pérdida que se puede contar en la mesa."; } } ],
+    vence: s => { s.stock *= 0.9; return "La mercadería por vencer se venció en el galpón. Hubo que tirarla."; } },
   precios: { fija: 1, op: [{ t: "No tocarlos", v: 1 }, { t: "Acompañar la inflación", v: 1.02 }, { t: "Subir 6%", v: 1.06 }] },
   reponer: { fija: 1, op: [{ t: "Poco", v: 0.75 }, { t: "Lo justo", v: 1.15 }, { t: "De más", v: 1.8 }] }
 };
@@ -328,9 +381,28 @@ const HACER = {
   banco: { t: "Tomar un café con Paula", que: "Contarle cómo venís antes de necesitarla.", d: 2, tags: "paula++", cada: 3, f: s => { rel(s, "paula", 9); return "Le contaste los números. Cuando la llames apurado, va a atender."; } },
   tito: { t: "Enseñarle a Tito lo que sólo sabés vos", que: "Precios, clientes difíciles, el banco.", d: 6, tags: "tito+++", cada: 4, f: s => { rel(s, "tito", 14); return "Seis días a la par. Ahora resuelve mejor lo que le delegás."; } },
   contratar: { t: "Tomar una persona más", que: "Más manos para entregar. Un sueldo más todos los meses.", d: 4, c: s => s.sueldo * 0.5, tags: "", cada: 1, f: s => { pagar(s, s.sueldo * 0.5); s.personas += 1; return "Arranca el lunes. Tarda un mes en rendir."; } },
+  blanquear: { t: "Enderezar lo que quedó torcido", que: "Poner en blanco y en regla lo que hiciste por la banquina, antes de que sea costumbre.", d: 4, c: s => W(s) * 0.15, tags: "re++ marta++ walter+", cada: 1, f: s => { pagar(s, W(s) * 0.15); blanquear(s); s.torcido = Math.max(0, (s.torcido || 0) - 2); s.corregidas = (s.corregidas || 0) + 1; mover(s, "regla", 10); rel(s, "marta", 8); rel(s, "walter", 4); return "Altas, recibos, aportes y lo que había quedado torcido, al día. Sale caro y dormís mejor."; } },
   despedir: { t: "Despedir a una persona", que: "Un sueldo menos. Se paga indemnización.", d: 2, c: s => s.sueldo * 2.5, tags: "eq--- walter---", cada: 1, f: s => { pagar(s, s.sueldo * 2.5); s.personas -= 1; mover(s, "equipo", -12); rel(s, "walter", -14); return "Lo llamaste a la oficina. El galpón quedó en silencio toda la tarde."; } }
 };
 
+// Every time the owner takes the crooked way it is counted. Once is a bad month. Three uncorrected is how the company works.
+function torcer(s) { s.veces = (s.veces || 0) + 1; s.torcido = (s.torcido || 0) + 1; }
+const costumbre = s => (s.torcido || 0) >= 3;
+function blanquear(s) {
+  if (s.flags.negroSueldo) { s.sueldo /= 0.93; delete s.flags.negroSueldo; }
+  if (s.monos) { s.sueldo *= s.personas / (s.personas - 0.3 * s.monos); s.monos = 0; }
+}
+const apretado = s => s.deuda > limite(s) * 0.55 || s.ahogo > 0;
+// When each grey matter turns up. Only the state decides, never the dice, so a company that is doing well never sees them.
+const GRIS = {
+  medioBlanco: s => apretado(s) && !s.flags.negroSueldo,
+  monotributo: s => (s.deuda > 0 || s.caja < W(s) * 0.6) && capacidad(s) < demandaEsperada(s) * 0.97,
+  cobroNegro: s => s.deuda > limite(s) * 0.3 && s.gente.ernesto > 30,
+  corteLuz: s => s.deuda > limite(s) * 0.45,
+  muni: s => s.regla < 58,
+  reetiquetar: s => s.stock > demandaEsperada(s) * 1.2 && (s.deuda > 0 || s.caja < W(s))
+};
+const enGris = s => [s.flags.negroSueldo ? "Un tercio de cada sueldo va por afuera" : "", s.monos ? (s.monos === 1 ? "Un empleado factura" : s.monos + " empleados facturan") + " como monotributista" : ""].filter(Boolean);
 function nueva(clave, semilla, origen, promesas, nombre) {
   const e = EMPRESAS[clave];
   const s = { v: 2, clave, semilla, rng: semilla | 0, mes: 0, dueno: nombre || "", origen, promesas: promesas || [], nombre: e.nombre, fabrica: e.fabrica, unidad: e.unidad, D: e.D, capPer: e.capPer, costo: e.costo, precio: e.costo * (1 + e.margen), margen0: e.margen,
@@ -352,9 +424,12 @@ function repartir(s) {
   const fija = FIJAS[s.mes], n = 3 + (s.mes >= 6 ? 1 : 0) - (fija ? 1 : 0);
   if (fija) s.bandeja.push({ id: fija, edad: 0 });
   for (let i = 0; i < n && s.mazo.length; i++) { const id = s.mazo.shift(); if (id === "renuncia" && s.flags.sinTito) continue; s.bandeja.push({ id, edad: 0 }); }
+  s.gris = s.gris || {};
+  const k = ["reetiquetar", "muni", "corteLuz", "cobroNegro", "monotributo", "medioBlanco"].sort((a, b) => (s.gris[a] ?? -99) - (s.gris[b] ?? -99)).find(k => (s.gris[k] === undefined || s.mes - s.gris[k] >= 4) && !s.bandeja.some(b => b.id === k) && GRIS[k](s));
+  if (k && s.mes > 0) { s.gris[k] = s.mes; s.bandeja.push({ id: k, edad: 0 }); }
   s.dias = DIAS; s.delegadas = 0; s.fase = "mes";
 }
-const alcanza = (s, o) => (!o.c || o.c(s) <= s.caja + Math.max(0, limite(s) - s.deuda)) && (o.d || 0) <= s.dias;
+const alcanza = (s, o) => (!o.si || o.si(s)) && (!o.c || o.c(s) <= s.caja + Math.max(0, limite(s) - s.deuda)) && (o.d || 0) <= s.dias;
 function anotar(s, antes, texto, titulo) {
   const d = { caja: s.caja - antes.caja, clientes: s.clientes - antes.clientes, equipo: s.equipo - antes.equipo, regla: s.regla - antes.regla, gente: {} };
   for (const k in s.gente) if (s.gente[k] !== antes.gente[k]) d.gente[k] = s.gente[k] - antes.gente[k];
@@ -371,7 +446,7 @@ function decidir(s, n, i) {
 const puedeDelegar = s => !s.flags.sinTito && s.delegadas < 2;
 function delegar(s, n) {
   const item = s.bandeja[n], carta = CARTAS[item.id], antes = foto(s);
-  const posibles = carta.op.map((o, i) => i).filter(i => (!carta.op[i].c || carta.op[i].c(s) <= s.caja + Math.max(0, limite(s) - s.deuda)));
+  const posibles = carta.op.map((o, i) => i).filter(i => (!carta.op[i].si || carta.op[i].si(s)) && (!carta.op[i].c || carta.op[i].c(s) <= s.caja + Math.max(0, limite(s) - s.deuda)));
   let i = posibles.includes(carta.buena) && rand(s) < 0.3 + s.gente.tito / 180 ? carta.buena : posibles[Math.floor(rand(s) * posibles.length)];
   if (i === undefined) i = carta.op.length - 1;
   const texto = carta.op[i].f(s);
@@ -379,7 +454,7 @@ function delegar(s, n) {
   s.bandeja.splice(n, 1);
   anotar(s, antes, "Tito eligió: «" + carta.op[i].t + "». " + texto, typeof carta.titulo === "function" ? carta.titulo(s) : carta.titulo);
 }
-const puedeHacer = (s, k) => { const h = HACER[k]; return (s.hechas[k] === undefined || s.mes - s.hechas[k] >= h.cada) && h.d <= s.dias && (!h.c || h.c(s) <= s.caja + Math.max(0, limite(s) - s.deuda)) && (k !== "despedir" || s.personas > 3) && (k !== "tito" || !s.flags.sinTito); };
+const puedeHacer = (s, k) => { const h = HACER[k]; return (s.hechas[k] === undefined || s.mes - s.hechas[k] >= h.cada) && h.d <= s.dias && (!h.c || h.c(s) <= s.caja + Math.max(0, limite(s) - s.deuda)) && (k !== "despedir" || s.personas > 3) && (k !== "tito" || !s.flags.sinTito) && (k !== "blanquear" || enGris(s).length > 0 || (s.torcido || 0) > 0); };
 function hacer(s, k) {
   const h = HACER[k], antes = foto(s);
   s.dias -= h.d; s.hechas[k] = s.mes;
@@ -441,6 +516,17 @@ function cerrarMes(s, prueba) {
   if (s.equipo < 30 && s.personas > 3 && rand(s) < 0.5) { s.personas--; notas.push("Renunció una persona del equipo. No aguantó más."); }
   if (s.regla < 30 && rand(s) < 0.4) { const x = W(s) * 0.4; s.caja -= x; s.gastoMes += x; if (s.caja < 0) { s.deuda -= s.caja; s.caja = 0; } mover(s, "regla", 10); notas.push("Te embargaron " + plata(x) + " de la cuenta por deudas impositivas."); }
   if (s.flags.sistema) mover(s, "regla", 1);
+  // what is in the grey zone wears the papers down, and sooner or later somebody looks
+  if (costumbre(s) && !prueba) {
+    mover(s, "regla", -3); rel(s, "marta", -4);
+    if (!s.flags.costumbre) { s.flags.costumbre = 1; notas.push("Ya no es una excepción: en el rubro se sabe cómo trabaja la empresa. Marta pidió hablar con vos."); }
+  }
+  if ((enGris(s).length || costumbre(s)) && !prueba) {
+    mover(s, "regla", enGris(s).length ? -2 : 0);
+    const esta = id => s.bandeja.some(b => b.id === id) || s.pend.some(p => p.carta === id);
+    if (!esta("inspeccionTrabajo") && enGris(s).length && rand(s) < 0.1 + (s.gente.walter < 35 ? 0.08 : 0) + (costumbre(s) ? 0.12 : 0)) luego(s, 1, { carta: "inspeccionTrabajo" });
+    else if (s.monos && !esta("juicioMono") && rand(s) < 0.08 && s.personas > 3) { s.sueldo *= (s.personas - 0.7) / (s.personas - 1) ; s.personas -= 1; s.monos -= 1; luego(s, 1, { carta: "juicioMono" }); }
+  }
   if (s.dias >= 8 && !prueba) { mover(s, "equipo", 1); }
   s.mods.forEach(m => m.meses--); s.mods = s.mods.filter(m => m.meses > 0);
   let resultado = valor(s) - s.valorAntes;
@@ -463,6 +549,7 @@ function cerrarMes(s, prueba) {
 function titular(s, d, notas) {
   const n = EMPRESAS[s.clave].corto.replace(/^(EL|LA) /, m => m[0] + m.slice(1).toLowerCase()).replace(/[A-ZÁÉÍÓÚÑ]+$/, m => m[0] + m.slice(1).toLowerCase());
   const tiene = t => notas.some(x => x.includes(t));
+  if (tiene("Ya no es una excepción")) return "«Con " + n + " todo se arregla por abajo de la mesa, dicen.»";
   if (tiene("sueldos tarde")) return "«En " + n + " cobraron en cuotas. Ojo al fiarles.»";
   if (tiene("embarg")) return "«A " + n + " le embargaron la cuenta, me contó el del banco.»";
   if (tiene("reglamento") || tiene("Walter paró")) return "«En " + n + " están a reglamento. Si necesitás entrega rápida, buscá otro.»";
@@ -476,7 +563,15 @@ function titular(s, d, notas) {
   return "«De " + n + " no hay novedades. En este país, eso es una buena noticia.»";
 }
 function promesasCumplidas(s) { return s.promesas.map(k => ({ k, t: PROMESAS[k].t, ok: !!PROMESAS[k].ok(s) })); }
-function puntaje(s) { return Math.round((indice(s) + promesasCumplidas(s).reduce((t, p) => t + (p.ok ? 6 : -6), 0)) * 10) / 10; }
+function puntaje(s) { return Math.round((indice(s) + promesasCumplidas(s).reduce((t, p) => t + (p.ok ? 6 : -6), 0) - (costumbre(s) ? 10 : 0)) * 10) / 10; }
+// How the year reads, in one line: never, once or twice, corrected, or a habit.
+function banquina(s) {
+  const v = s.veces || 0;
+  if (!v) return "No fuiste ni una vez por la banquina.";
+  const base = "Fuiste " + v + (v === 1 ? " vez" : " veces") + " por la banquina";
+  if (costumbre(s)) return base + " y se te hizo costumbre: −10.";
+  return base + ((s.corregidas || 0) ? " y lo enderezaste." : ". A veces no queda otra.");
+}
 function titulo(s) {
   const i = puntaje(s);
   if (s.fin === "concurso") return ["No pudiste sostenerla", "Cuatro meses seguidos sin poder pagar los sueldos. Te sentás con el banco y los proveedores a ver cómo se arregla cada deuda."];
@@ -499,6 +594,8 @@ const LOGROS = {
   aldia: ["Nada en el cajón", "Terminar el año sin dejar vencer un problema.", s => s.fin === "año" && s.stats && s.stats.venc === 0],
   zafaste: ["Zafaste", "Pagar sueldos tarde alguna vez y llegar igual a diciembre.", s => s.fin === "año" && !!s.flags.sueldoTarde],
   rompiste: ["La rompiste", "Terminar en 135 o más.", s => s.fin === "año" && puntaje(s) >= 135],
+  derecho: ["Derecho viejo", "Llegar a diciembre sin ir ni una vez por la banquina.", s => s.fin === "año" && !(s.veces || 0)],
+  enderezo: ["Lo enderecé", "Ir por la banquina, corregirlo y terminar sin que sea costumbre.", s => s.fin === "año" && (s.veces || 0) > 0 && (s.corregidas || 0) > 0 && !costumbre(s)],
   serrana: ["Dulce de leche", "Llegar a diciembre con la fábrica.", s => s.fin === "año" && s.clave === "serrana"]
 };
 function logros(s) { return Object.keys(LOGROS).filter(k => { try { return LOGROS[k][2](s); } catch (e) { return false; } }); }
@@ -508,6 +605,6 @@ function deCodigo(t) { const m = String(t || "").trim().toUpperCase().match(/^([
 function compartir(s) {
   const c = { v: "🟩", a: "🟨", r: "🟥" }, p = promesasCumplidas(s);
   return "PymeSim · " + s.nombre + "\n" + s.hist.map(h => c[h.color]).join("") + "\nArranqué en 100 y terminé en " + puntaje(s).toLocaleString("es-AR") + ": " + titulo(s)[0].toLowerCase() + "." +
-    (p.length ? "\nPromesas cumplidas: " + p.filter(x => x.ok).length + " de " + p.length + "." : "") + "\n¿Vos llegás a diciembre? Jugá la misma partida con el código " + codigo(s) + ".";
+    (p.length ? "\nPromesas cumplidas: " + p.filter(x => x.ok).length + " de " + p.length + "." : "") + "\n" + banquina(s) + "\n¿Vos llegás a diciembre? Jugá la misma partida con el código " + codigo(s) + ".";
 }
-if (typeof module !== "undefined") module.exports = { alcanza, nueva, decidir, delegar, puedeDelegar, hacer, puedeHacer, seguir, cerrarMes, vistaPrevia, indice, puntaje, CARTAS, HACER, EMPRESAS, ORIGENES, PROMESAS, GENTE, titulo, compartir, valor, limite, promesasCumplidas, LOGROS, logros, codigo, deCodigo };
+if (typeof module !== "undefined") module.exports = { alcanza, nueva, decidir, delegar, puedeDelegar, hacer, puedeHacer, seguir, cerrarMes, vistaPrevia, indice, puntaje, CARTAS, HACER, EMPRESAS, ORIGENES, PROMESAS, GENTE, titulo, compartir, valor, limite, promesasCumplidas, enGris, GRIS, banquina, costumbre, blanquear, LOGROS, logros, codigo, deCodigo };
