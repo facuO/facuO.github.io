@@ -516,14 +516,21 @@ function compas() {
 }
 function sonar() {
   if (!SON.on) return;
-  try { if (!SON.ctx) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; SON.ctx = new A(); SON.gan = SON.ctx.createGain(); SON.gan.gain.value = 2.2; SON.gan.connect(SON.ctx.destination); }
-    if (SON.ctx.state === "suspended") SON.ctx.resume();
-    if (!SON.reloj) { SON.cuando = SON.ctx.currentTime + 0.08; SON.reloj = setInterval(compas, 60); } } catch (e) {}
+  try {
+    // On an iPhone the silent switch mutes Web Audio unless the page says it is playing media.
+    try { if (navigator.audioSession && navigator.audioSession.type !== "playback") navigator.audioSession.type = "playback"; } catch (e) {}
+    if (!SON.ctx) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; SON.ctx = new A(); SON.gan = SON.ctx.createGain(); SON.gan.gain.value = 2.2; SON.gan.connect(SON.ctx.destination); }
+    const c = SON.ctx, sigue = () => { if (SON.on && c.state === "running" && !SON.reloj) { SON.cuando = c.currentTime + 0.08; SON.reloj = setInterval(compas, 60); } };
+    if (c.state !== "running") { const p = c.resume(); if (p && p.then) p.then(sigue, () => {}); }
+    // A one-sample sound inside the tap is what unlocks audio on older iPhones.
+    if (!SON.abierto) { const b = c.createBuffer(1, 1, 22050), f = c.createBufferSource(); f.buffer = b; f.connect(c.destination); f.start(0); SON.abierto = c.state === "running"; }
+    sigue();
+  } catch (e) {}
 }
-function callar() { if (SON.reloj) { clearInterval(SON.reloj); SON.reloj = null; } if (SON.ctx && SON.ctx.state === "running") SON.ctx.suspend(); }
+function callar() { if (SON.reloj) { clearInterval(SON.reloj); SON.reloj = null; } SON.abierto = false; if (SON.ctx && SON.ctx.state === "running") SON.ctx.suspend(); }
 function efecto(notas) { if (!SON.on || !SON.ctx) return; const t = SON.ctx.currentTime + 0.02; notas.forEach((n, i) => tono(NOTA(n), t + i * 0.08, 0.14, "square", 0.07)); }
 function botonMusica() { return h("button", { class: "mini", "aria-pressed": SON.on ? "true" : "false", click: () => { SON.on = !SON.on; escribir("pymesim.musica", SON.on); SON.on ? sonar() : callar(); pintar(); } }, "Música: " + (SON.on ? "sí" : "no")); }
-document.addEventListener("pointerdown", sonar, true); document.addEventListener("keydown", sonar, true);
+for (const ev of ["touchend", "pointerup", "click", "keydown"]) document.addEventListener(ev, sonar, true);   // the taps an iPhone accepts as permission to play
 document.addEventListener("visibilitychange", () => { document.hidden ? callar() : SON.on && SON.ctx && sonar(); });
 function pintar() {
   if (!S || vista === "inicio") return app.replaceChildren(...pantallaInicio());
