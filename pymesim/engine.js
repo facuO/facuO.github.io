@@ -11,7 +11,7 @@ const EMPRESAS = {
     personas: 6, D: 1000, costo: 20000, margen: 0.40, sueldo: 630000, alquiler: 900000, capPer: 200, caja: 4000000, fabrica: false },
   serrana: { nombre: "Dulces La Serrana", corto: "LA SERRANA", rubro: "Fábrica de dulces", dificil: "MÁS DIFÍCIL", unidad: "cajas",
     about: "Hacés dulce de leche y mermeladas en las sierras. Mejor margen, pero dependés de la planta, de la gente y de que no falte un insumo.",
-    personas: 8, D: 600, costo: 24000, margen: 0.85, sueldo: 760000, alquiler: 2500000, capPer: 82, caja: 4000000, fabrica: true }
+    personas: 8, D: 600, costo: 24000, margen: 0.87, sueldo: 760000, alquiler: 2500000, capPer: 82, caja: 4000000, fabrica: true }
 };
 // The six people who are there all year. What you do to them comes back.
 const GENTE = {
@@ -273,11 +273,49 @@ const CARTAS = {
       { t: "Esperar a que vuelva", d: 2, tags: "", f: s => { durante(s, 1, { cap: 0.94 }); return "Volvió a las ocho de la noche. Salió casi todo."; } },
       { t: "Despachar con remito y facturar después", d: 1, tags: "re- marta-", f: s => { mover(s, "regla", -4); rel(s, "marta", -3); return "Salieron los camiones. Marta va a estar tres días emprolijando."; } } ],
     vence: 0 },
+  // ---- weather and disasters. Nobody is to blame and somebody still has to decide.
+  inundacion: { quien: "tito", lugar: "cielo", plazo: 0, buena: 0, titulo: "Se inundó la zona", texto: () => "Llovieron 150 milímetros en una noche. La calle es un río y en el galpón hay veinte centímetros de agua. Tito está ahí desde las seis, con el agua a los tobillos.",
+    op: [
+      { t: "Alquilar una bomba y levantar todo hoy", d: 3, c: s => W(s) * 0.08, tags: "eq+ tito+", f: s => { pagar(s, W(s) * 0.08); s.stock *= 0.96; mover(s, "equipo", 2); rel(s, "tito", 4); luego(s, 1, { carta: "emergencia" }); return "Tres días con el equipo sacando agua. Se perdió lo que estaba en el piso, un 4% de la mercadería."; } },
+      { t: "Documentar todo para el seguro antes de tocar nada", d: 5, tags: "", f: s => { const x = s.stock * 0.2 * s.costo; s.stock *= 0.8; durante(s, 1, { cap: 0.8 }); luego(s, 3, { caja: x * 0.6, msg: "El seguro pagó el 60% de lo que se arruinó en la inundación, tres meses después." }); luego(s, 1, { carta: "emergencia" }); return "Fotos, acta y perito. Mientras tanto el agua hizo lo suyo: se arruinó el 20% de la mercadería."; } },
+      { t: "Esperar a que baje sola", d: 0, tags: "", f: s => { s.stock *= 0.75; durante(s, 1, { cap: 0.7 }); mover(s, "equipo", -4); luego(s, 1, { carta: "emergencia" }); return "Bajó a los cuatro días. Se pudrió un cuarto de la mercadería y el mes quedó a media máquina."; } } ],
+    vence: 2 },
+  emergencia: { quien: "paula", lugar: "banco", plazo: 0, buena: 1, vuelve: 1, titulo: "Declararon la emergencia en la zona", texto: s => "Por la inundación, el banco abre una línea blanda y ARCA da prórroga a quien la pida. Paula te ofrece " + plata(W(s)) + " en 12 cuotas, casi sin interés. Los dos trámites cierran este mes.",
+    op: [
+      { t: "Tomar el crédito blando", d: 2, tags: "paula+", f: s => { s.caja += W(s); s.cuotas.push({ n: 12, monto: W(s) * 1.1 / 12, cap: W(s) / 12, banco: 1 }); rel(s, "paula", 5); return "Entró la plata. Doce cuotas chicas."; } },
+      { t: "Pedir la prórroga de impuestos con Marta", d: 2, tags: "marta+ re+", f: s => { const x = W(s) * 0.35; s.caja += x; s.gastoMes -= x; luego(s, 3, { caja: -x, debe: x, msg: "Venció la prórroga de impuestos de la emergencia y hubo que pagar." }); rel(s, "marta", 4); mover(s, "regla", 3); return "Tres meses de aire en los impuestos, con todos los papeles presentados."; } },
+      { t: "No pedir nada", d: 0, tags: "", f: () => "Te arreglás con lo tuyo." } ],
+    vence: 2 },
+  granizo: { quien: "tito", lugar: "cielo", plazo: 1, buena: 0, titulo: "Cayó granizo como pelotas de golf", texto: () => "Diez minutos. Agujereó chapas del techo y dejó el vehículo de reparto sin parabrisas y abollado.",
+    op: [
+      { t: "Arreglar techo y vehículo esta semana", d: 2, c: s => W(s) * 0.16, tags: "", f: s => { pagar(s, W(s) * 0.16); return "Chapas nuevas y parabrisas puesto. Seguís repartiendo."; } },
+      { t: "Arreglar sólo el techo", d: 1, c: s => W(s) * 0.09, tags: "", f: s => { pagar(s, W(s) * 0.09); durante(s, 2, { cap: 0.85 }); return "No llueve adentro. Dos meses repartiendo con un flete prestado, a media marcha."; } },
+      { t: "Pasarle todo al seguro y esperar al perito", d: 4, tags: "", f: s => { durante(s, 1, { cap: 0.8 }); s.stock *= 0.96; luego(s, 2, { caja: -W(s) * 0.05, msg: "El seguro arregló el granizo. Pagaste la franquicia." }); return "El perito vino a los veinte días. Mientras tanto llovió adentro y se repartió poco."; } } ],
+    vence: s => { s.stock *= 0.9; durante(s, 2, { cap: 0.85 }); return "Nadie arregló lo del granizo. Con la primera lluvia se mojó el 10% de la mercadería."; } },
+  incendio: { quien: "walter", lugar: "cielo", plazo: 0, buena: 0, titulo: s => s.fabrica ? "Incendio en las sierras, a dos kilómetros" : "Se prende fuego el galpón de al lado", texto: s => (s.fabrica ? "El viento lo trae para este lado. Defensa Civil recomienda evacuar." : "Los bomberos están trabajando, pero las chispas caen sobre tu techo.") + " Walter pregunta qué hace la gente.",
+    op: [
+      { t: "Sacar la mercadería a un depósito alquilado", d: 5, c: s => W(s) * 0.12, tags: "walter+", f: s => { pagar(s, W(s) * 0.12); rel(s, "walter", 3); return "Cinco días de mudanza a las corridas. No se perdió nada."; } },
+      { t: "Quedarte con el equipo a mojar el techo", d: 3, tags: "eq+ !Riesgo_de_perder_mercadería", f: s => { mover(s, "equipo", 4); if (rand(s) < 0.3) { s.stock *= 0.7; return "Lo pelearon toda la noche. Igual se quemó un sector: perdiste el 30% de la mercadería. Nadie salió lastimado."; } return "Lo pelearon toda la noche con mangueras y baldes. No pasó."; } },
+      { t: "Mandar a todos a su casa y confiar en los bomberos", d: 0, tags: "walter+", f: s => { rel(s, "walter", 4); if (rand(s) < 0.5) { s.stock *= 0.6; durante(s, 2, { cap: 0.75 }); return "La gente, a salvo. El fuego llegó: se perdió el 40% de la mercadería y parte del galpón."; } return "La gente, a salvo. Los bomberos lo frenaron a media cuadra."; } } ],
+    vence: 2 },
+  sequia: { quien: "sergio", lugar: "cielo", plazo: 1, buena: 0, titulo: s => s.fabrica ? "Helada tardía: se perdió media cosecha de fruta" : "Sequía: la química trabaja a media máquina", texto: s => "Sergio avisa que por tres meses va a haber poco y caro" + (s.fabrica ? ": la fruta y la leche vienen 10% arriba." : ": falta agua para producir y la lista viene 10% arriba."),
+    op: [
+      { t: "Cerrar precio hoy por tres meses, con un adelanto", d: 2, c: s => W(s) * 0.2, tags: "sergio++", f: s => { pagar(s, W(s) * 0.2); s.gastoMes -= W(s) * 0.2; luego(s, 3, { caja: W(s) * 0.2 }); durante(s, 3, { costoCompra: 1.03 }); rel(s, "sergio", 8); return "Dejaste un adelanto a cuenta. Tres meses comprando sólo 3% más caro, y con mercadería asegurada."; } },
+      { t: "Buscar un proveedor en otra provincia", d: 6, tags: "sergio-", f: s => { durante(s, 3, { costoCompra: 1.06 }); rel(s, "sergio", -5); return "Seis días de llamados. Conseguiste, con flete largo: 6% más caro por tres meses."; } },
+      { t: "Pasarlo a precios y listo", d: 1, tags: "cl--", f: s => { durante(s, 3, { costoCompra: 1.1 }); s.precio *= 1.08; mover(s, "clientes", -5); return "Subiste 8%. Los clientes también leen el diario, pero igual protestaron."; } } ],
+    vence: s => { durante(s, 3, { costoCompra: 1.12, cap: 0.92 }); return "Nadie le contestó a Sergio. Tres meses comprando 12% más caro, y lo que haya."; } },
+  rayo: { quien: "marta", lugar: "oficina", plazo: 0, buena: 1, titulo: "Un rayo quemó la computadora de la oficina", texto: s => "Tormenta eléctrica a la madrugada. Ahí estaban la facturación, las cuentas corrientes y los precios. " + (s.flags.sistema ? "Por suerte el sistema nuevo guarda copia afuera." : "La última copia es de hace cuatro meses."),
+    op: [
+      { t: "Comprar una nueva hoy y seguir", d: 1, c: s => W(s) * 0.1, tags: "", f: s => { pagar(s, W(s) * 0.1); if (s.flags.sistema) return "Enchufaste, bajaste la copia y a las dos horas estabas facturando."; s.aCobrar *= 0.95; mover(s, "regla", -5); return "Computadora nueva, datos viejos. Hay cuentas corrientes que nadie sabe cuánto debían: algo se pierde."; } },
+      { t: "Llevar el disco a recuperar y esperar", d: 4, c: s => W(s) * 0.06, tags: "", f: s => { pagar(s, W(s) * 0.06); durante(s, 1, { cap: 0.93 }); return "Cuatro días facturando a mano. Recuperaron casi todo."; } },
+      { t: "Rehacer todo con Marta, de memoria y con papeles", d: 8, tags: "marta- re-", f: s => { rel(s, "marta", -5); mover(s, "regla", -3); s.aCobrar *= 0.98; return "Ocho días entre remitos y resúmenes del banco. Quedó casi bien."; } } ],
+    vence: s => { s.aCobrar *= 0.92; mover(s, "regla", -8); durante(s, 1, { cap: 0.9 }); return "Nadie resolvió lo de la computadora quemada. Se facturó tarde y hay cuentas que no se pudieron reclamar."; } },
   precios: { fija: 1, op: [{ t: "No tocarlos", v: 1 }, { t: "Acompañar la inflación", v: 1.02 }, { t: "Subir 6%", v: 1.06 }] },
   reponer: { fija: 1, op: [{ t: "Poco", v: 0.75 }, { t: "Lo justo", v: 1.15 }, { t: "De más", v: 1.8 }] }
 };
 const MAZO = ["cbu", "cheque", "renuncia", "arca", "ml", "plazo", "dolar", "credito", "rotura", "paro", "competidor", "licencia", "adelanto", "juicio", "moroso", "feria", "negro", "comision", "sistema", "tormenta",
-  "habilitacion", "alquiler", "robo", "adelantoSueldo", "accidente", "fallada", "luz", "moratoria", "limite", "hijo", "exclusiva", "facturador"];
+  "habilitacion", "alquiler", "robo", "adelantoSueldo", "accidente", "fallada", "luz", "moratoria", "limite", "hijo", "exclusiva", "facturador",
+  "inundacion", "granizo", "incendio", "sequia", "rayo"];
 const FIJAS = { 0: "vacaciones", 2: "paritaria", 5: "aguinaldo", 8: "paritaria", 11: "aguinaldo" };
 
 // ---- what you start yourself. It takes days, and days are what you do not have.
