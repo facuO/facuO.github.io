@@ -380,6 +380,7 @@ function hojaProblema(s, n) {
     h("h2", {}, txt(c.titulo, s)), voz(s, it) ? h("p", { class: "voz", style: "border-color:" + g.color }, "«" + voz(s, it) + "»") : null, h("p", {}, txt(c.texto, s)),
     h("div", { class: "ops" }, c.op.map((o, i) => { const ok = alcanza(s, o), sinDias = (o.d || 0) > s.dias;
       return h("button", { class: "op", disabled: !ok, click: () => act(() => { ultimaCarta = it.id; decidir(s, n, i); abierto = null; }) }, h("div", { class: "fila" }, h("span", {}, o.t), !ok ? h("span", { class: "c" }, sinDias ? "no te dan los días" : "no te alcanza") : null), etiquetas(s, o)); }),
+      c.op.some(o => !alcanza(s, o) && (o.d || 0) <= s.dias) ? h("button", { class: "op sec", click: () => { act(() => { abierto = null; tab = "hacer"; }, true); const e = document.getElementById("plata"); if (e) e.scrollIntoView({ block: "start" }); } }, h("div", { class: "fila" }, h("span", {}, "Conseguir plata para esto"), h("span", { class: "c gratis" }, "en «Hacer»")), h("div", { class: "tags" }, h("span", { class: "tag dia" }, "Banco, cheques o financiera"))) : null,
       h("button", { class: "op sec", disabled: !puedeDelegar(s), click: () => act(() => { ultimaCarta = it.id; delegar(s, n); abierto = null; }) }, h("div", { class: "fila" }, h("span", {}, "Delegar en Tito"), h("span", { class: "c gratis" }, s.flags.sinTito ? "Tito se fue" : s.delegadas >= 2 ? "ya tiene dos encima" : "0 días")), h("div", { class: "tags" }, h("span", { class: "tag dia" }, "Decide él, a su manera"))),
       h("button", { class: "op sec", click: () => act(() => { abierto = null; }, true) }, h("div", { class: "fila" }, h("span", {}, "Patearlo"), h("span", { class: "c gratis" }, "0 días")), h("div", { class: "tags" }, h("span", { class: "tag " + (queda <= 0 ? "riesgo" : "dia") }, queda <= 0 ? "Si cerrás el mes así, se decide solo" : "Puede escalar")))));
 }
@@ -390,11 +391,14 @@ function tabProblemas(s) {
     return h("button", { class: "item" + (rojo ? " rojo" : ""), click: () => act(() => { abierto = n; }, true) }, cara(c.quien, s), h("span", { class: "tx" }, h("b", {}, txt(c.titulo, s)), h("small", {}, g.nombre + (it.vuelve ? " · volvió" : it.edad > 0 ? " · lo venís pateando" : "") + (queda <= 0 ? " · vence este mes" : ""))), h("span", { "aria-hidden": "true" }, "›")); }));
 }
 function tabHacer(s) {
-  return h("div", { class: "list" }, h("p", { class: "fine" }, "Lo que nadie te pide y hace la diferencia. Cada cosa te lleva días."), Object.entries(HACER).map(([k, a]) => { const ok = puedeHacer(s, k), espera = s.hechas[k] !== undefined && s.mes - s.hechas[k] < a.cada;
-    return h("button", { class: "item", disabled: !ok, click: () => act(() => hacer(s, k)) }, h("span", { class: "tx" }, h("b", {}, a.t), h("small", {}, espera ? "Ya lo hiciste hace poco." : a.que), etiquetas(s, a))); }));
+  const boton = ([k, a]) => { const ok = puedeHacer(s, k), espera = s.hechas[k] !== undefined && s.mes - s.hechas[k] < a.cada;
+    return h("button", { class: "item", disabled: !ok, click: () => act(() => hacer(s, k)) }, h("span", { class: "tx" }, h("b", {}, a.t), h("small", {}, espera ? (a.credito ? "Ya fuiste hace poco." : "Ya lo hiciste hace poco.") : a.si && !a.si(s) ? "Casi no tenés nada por cobrar." : txt(a.que, s)), etiquetas(s, a))); };
+  const todo = Object.entries(HACER);
+  return h("div", { class: "list" }, h("p", { class: "fine" }, "Lo que nadie te pide y hace la diferencia. Cada cosa te lleva días."), todo.filter(([, a]) => !a.credito).map(boton),
+    h("b", { id: "plata" }, "Conseguir plata"), h("p", { class: "fine" }, "Cuando la caja no alcanza. Toda plata prestada se devuelve con interés; el descubierto del banco entra solo y es de lo más caro."), todo.filter(([, a]) => a.credito).map(boton));
 }
 // The plan, said in units: what each choice sells, costs and leaves, before closing the month.
-const PLAN_PRECIO = ["Tus costos suben 2% y vos no: vendés algo más y ganás menos por cada venta. Los clientes lo notan a favor.", "Subís lo mismo que te suben a vos: el margen queda igual.", "Ganás más por cada venta, pero te piden menos y algunos clientes se van."];
+const PLAN_PRECIO = ["Tus costos suben 2% y vos no: te piden algo más y ganás menos por cada venta.", "Subís lo mismo que te suben a vos: el margen queda igual.", "Ganás más por cada venta, pero te piden menos."];
 function tabPlan(s) {
   const U = s.unidad, hace = s.fabrica ? "Producís" : "Comprás", con = (precio, compra) => { const c = JSON.parse(JSON.stringify(s)); c.plan = { precio, compra }; return vistaPrevia(c); };
   const p = con(s.plan.precio, s.plan.compra), q = p.plan, falta = q.falto > q.pedido * 0.08;
@@ -413,12 +417,11 @@ function tabPlan(s) {
       fila("Te van a pedir", num(q.pedido) + " " + U, "", "Depende de tus clientes, de Don Ernesto, de la época y del precio."),
       fila("Tu equipo puede entregar", num(q.cap) + " " + U),
       fila("Vendés", num(q.vendido) + " · " + plata(p.ventas), "tot"),
-      falta ? fila("Pedidos sin entregar", num(q.falto) + " " + U, "neg", q.freno === "equipo" ? "El equipo no da abasto: comprar más no lo arregla. Perdés clientes." : "No alcanza la mercadería. Perdés clientes.") : null,
+      falta ? fila("Pedidos sin entregar", num(q.falto) + " " + U, "neg", q.freno === "equipo" ? "El equipo no da abasto: " + (s.fabrica ? "producir" : "comprar") + " más no lo arregla." : "No alcanza la mercadería.") : null,
       fila("Queda en depósito", num(q.queda) + " " + U),
-      fila("Clientes", (p.dClientes > 0 ? "+" : p.dClientes < 0 ? "−" : "") + Math.abs(p.dClientes), p.dClientes < 0 ? "neg" : ""),
       h("tr", { class: "tot" }, h("td", {}, "El mes daría"), h("td", { class: p.resultado < 0 ? "neg" : "pos" }, plata(p.resultado))),
       h("tr", {}, h("td", {}, "Caja al cierre"), h("td", { class: p.deuda > 0 ? "neg" : "" }, p.deuda > 0 ? "banco " + plata(-p.deuda) : plata(p.caja))))),
-    h("p", { class: "fine" }, "«El mes daría» es lo que ganás: lo vendido menos lo que costó eso que vendiste, sueldos, alquiler e impuestos. La caja es otra cuenta: baja por todo lo que " + (s.fabrica ? "producís" : "comprás") + " ahora, aunque lo vendas después. Por eso " + (s.fabrica ? "producir" : "comprar") + " poco deja más caja, pero si te quedás corto vendés menos y perdés clientes."),
+    h("p", { class: "fine" }, "«El mes daría» es lo que ganás: lo vendido menos lo que costó eso que vendiste, sueldos, alquiler e impuestos. La caja es otra cuenta: baja por todo lo que " + (s.fabrica ? "producís" : "comprás") + " ahora, aunque lo vendas después. Por eso " + (s.fabrica ? "producir" : "comprar") + " poco deja más caja, pero si te quedás corto vendés menos."),
     h("p", { class: "fine", style: "padding-bottom:44px" }, "Es una estimación: no cuenta lo que todavía no decidiste."));
 }
 function tabGente(s) {

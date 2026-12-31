@@ -382,7 +382,19 @@ const HACER = {
   tito: { t: "Enseñarle a Tito lo que sólo sabés vos", que: "Precios, clientes difíciles, el banco.", d: 6, tags: "tito+++", cada: 4, f: s => { rel(s, "tito", 14); return "Seis días a la par. Ahora resuelve mejor lo que le delegás."; } },
   contratar: { t: "Tomar una persona más", que: "Más manos para entregar. Un sueldo más todos los meses.", d: 4, c: s => s.sueldo * 0.5, tags: "", cada: 1, f: s => { pagar(s, s.sueldo * 0.5); s.personas += 1; return "Arranca el lunes. Tarda un mes en rendir."; } },
   blanquear: { t: "Enderezar lo que quedó torcido", que: "Poner en blanco y en regla lo que hiciste por la banquina, antes de que sea costumbre.", d: 4, c: s => W(s) * 0.15, tags: "re++ marta++ walter+", cada: 1, f: s => { pagar(s, W(s) * 0.15); blanquear(s); s.torcido = Math.max(0, (s.torcido || 0) - 2); s.corregidas = (s.corregidas || 0) + 1; mover(s, "regla", 10); rel(s, "marta", 8); rel(s, "walter", 4); return "Altas, recibos, aportes y lo que había quedado torcido, al día. Sale caro y dormís mejor."; } },
-  despedir: { t: "Despedir a una persona", que: "Un sueldo menos. Se paga indemnización.", d: 2, c: s => s.sueldo * 2.5, tags: "eq--- walter---", cada: 1, f: s => { pagar(s, s.sueldo * 2.5); s.personas -= 1; mover(s, "equipo", -12); rel(s, "walter", -14); return "Lo llamaste a la oficina. El galpón quedó en silencio toda la tarde."; } }
+  despedir: { t: "Despedir a una persona", que: "Un sueldo menos. Se paga indemnización.", d: 2, c: s => s.sueldo * 2.5, tags: "eq--- walter---", cada: 1, f: s => { pagar(s, s.sueldo * 2.5); s.personas -= 1; mover(s, "equipo", -12); rel(s, "walter", -14); return "Lo llamaste a la oficina. El galpón quedó en silencio toda la tarde."; } },
+  // Money you go out and ask for. Nothing here rolls a die: the answer comes from how you stand with the bank and with your papers.
+  // The bank loan costs what Paula's own offer costs. Selling cheques costs 3% for 30 days (SOURCES.md of Fake Week, MAV). The lender's 36% over four months is an assumption.
+  prestamo: { t: "Pedirle un crédito a Paula", que: s => "Pedís " + plata(W(s) * 1.5) + " a 12 cuotas de " + plata(W(s) * 1.5 * 1.36 / 12) + ". El banco mira tu carpeta y cuánto le debés.", d: 2, tags: "!Puede_decir_que_no", cada: 4, credito: 1,
+    f: s => { const abierto = s.cuotas.some(c => c.banco);
+      if (s.gente.paula < 50) { rel(s, "paula", -2); return "Paula te escuchó y lo elevó sin ganas. Volvió rechazado: «No te conocemos lo suficiente». Con ella se arregla antes de necesitarla."; }
+      if (s.regla < 45) { rel(s, "paula", -2); return "Te pidieron balance, deudas y los últimos pagos de ARCA. Con esos papeles, el comité dijo que no."; }
+      if (abierto || s.deuda > limite(s) * 0.8) { rel(s, "paula", -3); return abierto ? "Ya tenés un crédito abierto con el banco. No te dan otro encima." : "Estás usando casi todo el descubierto. Para el banco ya le debés demasiado."; }
+      s.caja += W(s) * 1.5; s.cuotas.push({ n: 12, monto: W(s) * 1.5 * 1.36 / 12, cap: W(s) * 1.5 / 12, banco: 1 }); rel(s, "paula", 3); return "Aprobado. Entró la plata y las cuotas arrancan este mes."; } },
+  cheques: { t: "Vender los cheques de tus clientes", que: s => "Adelantás " + plata(s.aCobrar * 0.6) + " de lo que te deben. Te descuentan 3%.", d: 1, tags: "", cada: 1, credito: 1, si: s => s.aCobrar > W(s) * 0.2,
+    f: s => { const x = s.aCobrar * 0.6; s.aCobrar -= x; s.caja += x; pagar(s, x * 0.03); return "Llevaste los cheques a descontar. Entró la plata hoy, menos el 3%. El mes que viene cobrás menos."; } },
+  financiera: { t: "Ir a la financiera de la zona", que: s => "Te dan " + plata(W(s) * 0.8) + " hoy, sin preguntar nada. Devolvés " + plata(W(s) * 0.8 * 1.36) + " en cuatro meses.", d: 1, tags: "marta- !Carísimo", cada: 2, credito: 1,
+    f: s => { s.caja += W(s) * 0.8; s.cuotas.push({ n: 4, monto: W(s) * 0.8 * 1.36 / 4, cap: W(s) * 0.8 / 4 }); rel(s, "marta", -3); return "Firmaste un pagaré y saliste con la plata. Marta hizo la cuenta de lo que cuesta y no dijo nada."; } }
 };
 
 // Every time the owner takes the crooked way it is counted. Once is a bad month. Three uncorrected is how the company works.
@@ -692,7 +704,7 @@ function delegar(s, n) {
   anotar(s, antes, "Tito eligió: «" + carta.op[i].t + "». " + texto, tit);
   recordar(s, carta.quien, tit, s.gente[carta.quien] - antes.gente[carta.quien], "delegar");
 }
-const puedeHacer = (s, k) => { const h = HACER[k]; return (s.hechas[k] === undefined || s.mes - s.hechas[k] >= h.cada) && h.d <= s.dias && (!h.c || h.c(s) <= s.caja + Math.max(0, limite(s) - s.deuda)) && (k !== "despedir" || s.personas > 3) && (k !== "tito" || !s.flags.sinTito) && (k !== "blanquear" || enGris(s).length > 0 || (s.torcido || 0) > 0); };
+const puedeHacer = (s, k) => { const h = HACER[k]; return (s.hechas[k] === undefined || s.mes - s.hechas[k] >= h.cada) && h.d <= s.dias && (!h.c || h.c(s) <= s.caja + Math.max(0, limite(s) - s.deuda)) && (k !== "despedir" || s.personas > 3) && (k !== "tito" || !s.flags.sinTito) && (k !== "blanquear" || enGris(s).length > 0 || (s.torcido || 0) > 0) && (!h.si || h.si(s)); };
 function hacer(s, k) {
   const h = HACER[k], antes = foto(s);
   s.dias -= h.d; s.hechas[k] = s.mes;
