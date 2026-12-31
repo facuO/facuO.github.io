@@ -778,7 +778,9 @@ function cerrarMes(s, prueba) {
   if (s.bandeja.length) seviene.push("Arrastrás " + s.bandeja.length + (s.bandeja.length === 1 ? " problema sin decidir." : " problemas sin decidir."));
   if (s.deuda > limite(s) * 0.7) seviene.push("Estás cerca del tope del descubierto.");
   s.informe = { mes: s.mes, ventas: ventas + s.ventaExtra, cmv, sueldos, gastos: s.alquiler + comision + s.gastoMes, impuestos, interes: interes + cuotaInt, otros: resultado - visto, resultado, caja: s.caja, deuda: s.deuda, indice: ahora, d, notas, seviene: seviene.filter(Boolean),
-    dClientes: s.clientes - antesN.clientes, dEquipo: s.equipo - antesN.equipo, dRegla: s.regla - antesN.regla, titular: titular(s, d, notas), pasillo: pasillo(s) };
+    dClientes: s.clientes - antesN.clientes, dEquipo: s.equipo - antesN.equipo, dRegla: s.regla - antesN.regla, titular: titular(s, d, notas), pasillo: pasillo(s),
+    // the month in units, only to explain the plan on screen: nothing reads it back
+    plan: { pedido: demanda, vendido, comprado, costoCompra, cap, queda: s.stock, falto: demanda - vendido, freno: demanda - vendido < 1 ? "" : vendido >= cap - 1 ? "equipo" : "stock", precio: s.precio, cobrar: s.aCobrar } };
   if (prueba) return;
   s.dicho = (s.dicho || []).concat(s.informe.pasillo.map(x => x.dice)).slice(-8);
   s.hist.push({ mes: s.mes, indice: ahora, color: d > 1 ? "v" : d < -1 ? "r" : "a" });
